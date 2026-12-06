@@ -1,0 +1,24 @@
+<h1>Aquários e tanques</h1>
+<p>Consulte os recipientes cadastrados no laboratório.</p>
+
+<div class="lista-recipientes">
+  @for (recipiente of recipientes; track recipiente.id) {
+    <article class="recipiente">
+      <h3>{{ recipiente.nomeRecipiente }}</h3>
+
+      <dl>
+        
+
+        <div>
+          <dt>Espécies</dt>
+          <dd>{{ recipiente.especies.join(', ') }}</dd>
+        </div>
+
+        <div>
+          <dt>Status</dt>
+          <dd>{{ recipiente.ativo ? 'Ativo' : 'Inativo' }}</dd>
+        </div>
+      </dl>
+    </article>
+  }
+</div>

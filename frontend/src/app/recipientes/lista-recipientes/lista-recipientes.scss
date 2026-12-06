@@ -1,0 +1,40 @@
+.lista-recipientes {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.recipiente {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #c5d8d4;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #16332f;
+  overflow-wrap: anywhere;
+}
+
+.recipiente h3 {
+  margin: 0 0 0.75rem;
+}
+
+.recipiente dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.recipiente dt {
+  font-weight: 600;
+}
+
+.recipiente dd {
+  margin: 0.25rem 0 0;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .lista-recipientes {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+}
