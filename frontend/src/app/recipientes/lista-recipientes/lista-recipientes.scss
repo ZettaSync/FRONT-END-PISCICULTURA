@@ -38,3 +38,71 @@
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   }
 }
+.botao-status {
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.625rem 1.125rem;
+  border: 0;
+  border-radius: 0.75rem;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-ativar {
+  background-color: #146c43;
+}
+
+.botao-desativar {
+  background-color: #b42318;
+}
+
+.botao-status:hover {
+  filter: brightness(0.9);
+}
+
+.botao-status:focus-visible {
+  outline: 2px solid #16332f;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .botao-status {
+    width: 100%;
+  }
+}
+.botao-novo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.75rem;
+  background-color: #1d4ed8;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.botao-novo span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.botao-novo:hover {
+  background-color: #1e40af;
+}
+
+.botao-novo:focus-visible {
+  outline: 2px solid #1e40af;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .botao-novo {
+    width: 100%;
+  }
+}

@@ -1,13 +1,21 @@
 <h1>Aquários e tanques</h1>
 <p>Consulte os recipientes cadastrados no laboratório.</p>
 
+<a class="botao-novo" routerLink="/recipientes/novo">
+  <span aria-hidden="true">+</span>
+  Novo recipiente
+</a>
+
 <div class="lista-recipientes">
-  @for (recipiente of recipientes; track recipiente.id) {
+  @for (recipiente of recipientes(); track recipiente.id) {
     <article class="recipiente">
       <h3>{{ recipiente.nomeRecipiente }}</h3>
 
       <dl>
-        
+        <div>
+          <dt>Setor</dt>
+          <dd>{{ recipiente.setor || 'Setor pendente' }}</dd>
+        </div>
 
         <div>
           <dt>Espécies</dt>
@@ -19,6 +27,37 @@
           <dd>{{ recipiente.ativo ? 'Ativo' : 'Inativo' }}</dd>
         </div>
       </dl>
+
+      <a class="botao-novo" [routerLink]="['/recipientes', recipiente.id, 'editar']">
+        Editar
+      </a>
+
+      <button
+        type="button"
+        class="botao-status"
+        [class.botao-ativar]="!recipiente.ativo"
+        [class.botao-desativar]="recipiente.ativo"
+        (click)="alternarStatus(recipiente.id)"
+      >
+        {{ recipiente.ativo ? 'Desativar' : 'Ativar' }}
+      </button>
+
+      <details>
+        <summary>Histórico</summary>
+
+        <ul>
+          @for (evento of recipiente.historico ?? []; track $index) {
+            <li>
+              <time [attr.datetime]="evento.data">
+                {{ evento.data | date:'dd/MM/yyyy HH:mm' }}
+              </time>
+              — {{ evento.descricao }}
+            </li>
+          } @empty {
+            <li>Nenhuma alteração registrada.</li>
+          }
+        </ul>
+      </details>
     </article>
   }
 </div>

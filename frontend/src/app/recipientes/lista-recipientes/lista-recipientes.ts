@@ -1,23 +1,18 @@
-import type { AquarioTanque } from '../../models/aquario-tanque.model';
-import { Component } from '@angular/core';
-
-
+import { DatePipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { RecipientesService } from '../../services/recipientes.service';
 @Component({
-  imports: [],
+  imports: [RouterLink , DatePipe],
   selector: 'app-lista-recipientes',
   styleUrl: './lista-recipientes.scss',
   templateUrl: './lista-recipientes.html',
 })
 export class ListaRecipientes {
+  private readonly servico = inject(RecipientesService);
+  readonly recipientes = this.servico.recipientes;
 
-readonly recipientes: AquarioTanque[] = [
-  {
-    id: 1,
-    nomeRecipiente: 'Tanque 01',
-    setor: 'Engorda',
-    especies: ['Tilápia'],
-    ativo: true,
-  },
-
-];
+  alternarStatus(id: number): void {
+    this.servico.alternarStatus(id);
+  }
 }
