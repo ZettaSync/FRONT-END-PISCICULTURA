@@ -1,0 +1,122 @@
+<h2>Tarefas avulsas</h2>
+
+@if (erro()) {
+  <p class="erro" role="alert">{{ erro() }}</p>
+}
+
+@if (mensagem()) {
+  <p class="mensagem" role="status">{{ mensagem() }}</p>
+}
+
+@if (operador()) {
+  <div class="filtros">
+    <label>
+      Data do painel
+      <input
+        #data
+        type="date"
+        [value]="dataPainel()"
+        (change)="dataPainel.set(data.value || dataPainel())"
+      />
+    </label>
+
+    @if (!formularioAberto()) {
+      <button type="button" class="botao primario" (click)="abrirFormulario()">
+        + Nova tarefa
+      </button>
+    }
+  </div>
+
+  @if (formularioAberto()) {
+    <form class="cartao formulario" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+      <h3>Nova tarefa</h3>
+
+      <label>
+        Título
+        <input formControlName="titulo" required />
+      </label>
+
+      <label>
+        Descrição
+        <textarea formControlName="descricao" rows="3"></textarea>
+      </label>
+
+      <label>
+        Data prevista
+        <input type="date" formControlName="dataPrevista" required />
+      </label>
+
+      <label>
+        Responsável
+        <select formControlName="responsavel">
+          <option value="">Sem responsável definido</option>
+          @for (pessoa of operadoresAtivos(); track pessoa.id) {
+            <option [value]="pessoa.nome">{{ pessoa.nome }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="acoes">
+        <button type="submit" class="botao verde">Salvar tarefa</button>
+        <button type="button" class="botao secundario" (click)="fecharFormulario()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="painel">
+    <section aria-labelledby="titulo-pendentes">
+      <h3 id="titulo-pendentes">Pendentes</h3>
+
+      @for (tarefa of painel().pendentes; track tarefa.id) {
+        <article class="cartao">
+          <h4>{{ tarefa.titulo }}</h4>
+          @if (tarefa.descricao) {
+            <p>{{ tarefa.descricao }}</p>
+          }
+          <p>Responsável: {{ tarefa.responsavel || 'Sem responsável definido' }}</p>
+          <button
+            type="button"
+            class="botao verde"
+            [attr.aria-label]="'Concluir ' + tarefa.titulo"
+            (click)="concluir(tarefa.id)"
+          >
+            Concluir
+          </button>
+        </article>
+      } @empty {
+        <p>Nenhuma tarefa pendente para esta data.</p>
+      }
+    </section>
+
+    <section aria-labelledby="titulo-concluidas">
+      <h3 id="titulo-concluidas">Concluídas</h3>
+
+      @for (tarefa of painel().concluidas; track tarefa.id) {
+        <article class="cartao">
+          <h4>{{ tarefa.titulo }}</h4>
+          @if (tarefa.descricao) {
+            <p>{{ tarefa.descricao }}</p>
+          }
+          <p>Responsável: {{ tarefa.responsavel || 'Sem responsável definido' }}</p>
+          @if (tarefa.concluidaPor) {
+            <p>Concluída por {{ tarefa.concluidaPor }}</p>
+          }
+        </article>
+      } @empty {
+        <p>Nenhuma tarefa concluída para esta data.</p>
+      }
+    </section>
+  </div>
+} @else {
+  <label class="selecao-operador">
+    Selecione o operador para ver as tarefas
+    <select #selecao (change)="selecionarOperador(selecao.value)">
+      <option value="">Escolha um operador</option>
+      @for (pessoa of operadoresAtivos(); track pessoa.id) {
+        <option [value]="pessoa.id">{{ pessoa.nome }}</option>
+      }
+    </select>
+  </label>
+}

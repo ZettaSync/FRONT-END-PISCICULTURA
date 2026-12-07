@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  color: #16332f;
+}
+
+.filtros,
+.acoes,
+.formulario,
+.painel {
+  display: grid;
+  gap: 1rem;
+}
+
+.filtros,
+.formulario {
+  margin-block: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.selecao-operador {
+  max-width: 24rem;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #617773;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.cartao {
+  min-width: 0;
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #c5d8d4;
+  border-radius: 0.75rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.cartao h3,
+.cartao h4 {
+  margin: 0 0 0.5rem;
+}
+
+.cartao p {
+  margin: 0.5rem 0;
+}
+
+.botao {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primario {
+  background: #1d4ed8;
+}
+
+.verde {
+  background: #146c43;
+}
+
+.secundario {
+  border-color: #617773;
+  background: #fff;
+  color: #16332f;
+}
+
+:where(button, input, textarea, select):focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+.erro {
+  color: #b42318;
+}
+
+.mensagem {
+  color: #146c43;
+}
+
+@media (min-width: 700px) {
+  .painel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filtros {
+    grid-template-columns: minmax(0, 16rem) auto;
+    align-items: end;
+    justify-content: start;
+  }
+
+  .acoes {
+    display: flex;
+  }
+
+  .botao {
+    width: auto;
+  }
+
+  .formulario {
+    max-width: 32rem;
+  }
+}

@@ -1,0 +1,65 @@
+<h2>Observações e responsáveis</h2>
+<p>Semana de {{ inicioSemana | date:'dd/MM/yyyy' }} a {{ fimSemana | date:'dd/MM/yyyy' }}</p>
+
+<p class="feedback" role="status">{{ feedback() }}</p>
+
+<section class="cartao" aria-labelledby="responsaveis-titulo">
+  <h3 id="responsaveis-titulo">Responsáveis da semana</h3>
+  <p>{{ dados().responsaveis.join(', ') || 'Nenhum responsável definido.' }}</p>
+
+  <fieldset>
+    <legend>Selecionar responsáveis</legend>
+
+    @for (operador of operadoresAtivos(); track operador.id) {
+      <label class="opcao">
+        <input
+          #selecionado
+          type="checkbox"
+          [checked]="responsaveisSelecionados().includes(operador.nome)"
+          (change)="selecionarResponsavel(operador.nome, selecionado.checked)"
+        />
+        {{ operador.nome }}
+      </label>
+    } @empty {
+      <p>Nenhum operador ativo disponível.</p>
+    }
+  </fieldset>
+
+  <button type="button" (click)="salvarResponsaveis()">
+    Salvar responsáveis
+  </button>
+</section>
+
+<section aria-labelledby="observacoes-titulo">
+  <h3 id="observacoes-titulo">Observações por recipiente</h3>
+
+  <div class="recipientes">
+    @for (recipiente of recipientes(); track recipiente.id) {
+      <article class="cartao">
+        <h4>{{ recipiente.nomeRecipiente }}</h4>
+
+        @if (!recipiente.ativo) {
+          <p>Recipiente inativo</p>
+        }
+
+        <label [for]="'observacao-' + recipiente.id">Observação</label>
+        <textarea
+          #observacao
+          [id]="'observacao-' + recipiente.id"
+          rows="3"
+          [value]="dados().observacoes[recipiente.id] ?? ''"
+        ></textarea>
+
+        <button
+          type="button"
+          [attr.aria-label]="'Salvar observação de ' + recipiente.nomeRecipiente"
+          (click)="salvarObservacao(recipiente.id, recipiente.nomeRecipiente, observacao.value)"
+        >
+          Salvar observação
+        </button>
+      </article>
+    } @empty {
+      <p>Nenhum recipiente disponível para registrar observações.</p>
+    }
+  </div>
+</section>
