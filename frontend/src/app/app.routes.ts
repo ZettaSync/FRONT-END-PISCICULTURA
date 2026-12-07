@@ -19,4 +19,15 @@ export const routes: Routes = [
     import('./recipientes/formulario-recipiente/formulario-recipiente')
       .then((m) => m.FormularioRecipiente),
 },
+{
+  path: 'tarefas',
+  loadComponent: () =>
+    import('./tarefas/painel-tarefas/painel-tarefas').then((m) => m.PainelTarefas),
+},
+{
+  path: 'semana/observacoes',
+  loadComponent: () =>
+    import('./semana/observacoes-semana/observacoes-semana')
+      .then((m) => m.ObservacoesSemana),
+},
 ];
