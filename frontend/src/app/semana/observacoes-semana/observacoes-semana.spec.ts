@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { SemanaControle } from '../../models/semana-controle.model';
 import { ObservacoesSemana } from './observacoes-semana';
 
-const url = 'https://back-end-piscicultura.onrender.com';
+import { API_URL as url } from '../../services/api-config';
 const semana: SemanaControle = {
   id: 12,
   dataInicio: '2026-12-07',
