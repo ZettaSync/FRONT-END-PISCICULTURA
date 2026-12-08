@@ -6,6 +6,7 @@ describe('OperadorService', () => {
   let service: OperadorService;
 
   beforeEach(() => {
+    localStorage.removeItem('piscicultura:operador-ativo');
     TestBed.configureTestingModule({});
     service = TestBed.inject(OperadorService);
   });
@@ -29,6 +30,17 @@ describe('OperadorService', () => {
     ]);
     expect(await firstValueFrom(service.consultarSelecionado())).toEqual(
       operator,
+    );
+  });
+  it('should restore the operator after restarting the service', async () => {
+    await firstValueFrom(service.selecionar(1));
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const reiniciado = TestBed.inject(OperadorService);
+
+    expect(await firstValueFrom(reiniciado.consultarSelecionado())).toEqual(
+      { id: 1, nome: 'Débora', ativo: true },
     );
   });
 });

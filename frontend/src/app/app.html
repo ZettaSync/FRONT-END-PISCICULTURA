@@ -19,30 +19,59 @@
       </div>
 
       @let operator = activeOperator$ | async;
-      @let operatorName = operator?.nome ?? legacyToolbarOperatorName;
-      <div
-        class="operator-summary"
-        [attr.aria-label]="operator ? 'Operador ativo: ' + operator.nome : 'Operador exibido: ' + operatorName + '; nenhum operador selecionado'"
+      <button
+        #botaoOperador
+        class="operator-summary operator-trigger"
+        type="button"
+        [attr.aria-expanded]="!operator || trocandoOperador()"
+        (click)="trocandoOperador.set(!trocandoOperador()); erroOperador.set('')"
       >
         <span class="operator-avatar" aria-hidden="true">
-          {{ operatorName.charAt(0) }}
+          {{ operator?.nome?.charAt(0) || '—' }}
         </span>
         <span class="operator-copy">
-          <span class="summary-label">Operador ativo</span>
-          <strong>{{ operatorName }}</strong>
+          <span class="summary-label">{{ operator ? 'Operador ativo · Trocar' : 'Operador ativo' }}</span>
+          <strong>{{ operator?.nome || 'Selecione um operador' }}</strong>
         </span>
-      </div>
+      </button>
     </div>
   </header>
 
   <main class="workspace">
-    <section class="workspace-heading" aria-labelledby="section-title">
-      <p class="eyebrow">GESTÃO OPERACIONAL</p>
-      <h1 id="section-title">{{ activeSection().label }}</h1>
-      <p>{{ activeSection().description }}</p>
-    </section>
+    @let operadorAtivo = activeOperator$ | async;
+    @if (!operadorAtivo || trocandoOperador()) {
+      <section class="operator-picker" aria-labelledby="operator-picker-title">
+        <h1 id="operator-picker-title">Quem está operando?</h1>
+        <p>Selecione seu nome para continuar.</p>
 
-    <router-outlet />
+        @if (erroOperador()) {
+          <p role="alert">{{ erroOperador() }}</p>
+        }
+
+        <div class="operator-cards">
+          @for (pessoa of operadores(); track pessoa.id) {
+            @if (pessoa.ativo) {
+              <button
+                type="button"
+                class="operator-card"
+                [attr.aria-pressed]="operadorAtivo?.id === pessoa.id"
+                (click)="selecionarOperador(pessoa.id, botaoOperador)"
+              >
+                {{ pessoa.nome }}
+              </button>
+            }
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="workspace-heading" aria-labelledby="section-title">
+        <p class="eyebrow">GESTÃO OPERACIONAL</p>
+        <h1 id="section-title">{{ activeSection().label }}</h1>
+        <p>{{ activeSection().description }}</p>
+      </section>
+
+      <router-outlet />
+    }
   </main>
 
   <nav class="bottom-navigation" aria-label="Navegação principal">

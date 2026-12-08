@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { OperadorService } from './services/operador.service';
 
@@ -7,11 +8,14 @@ import { OperadorService } from './services/operador.service';
   selector: 'app-root',
   imports: [AsyncPipe, RouterOutlet],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
+  styleUrls: ['./app.scss', './operador-picker.scss'],
 })
 export class App {
-  readonly activeOperator$ = inject(OperadorService).operadorAtivo$;
-  readonly legacyToolbarOperatorName = 'Débora';
+  private readonly operadorService = inject(OperadorService);
+  readonly activeOperator$ = this.operadorService.operadorAtivo$;
+  readonly operadores = toSignal(this.operadorService.listar(), { initialValue: [] });
+  readonly trocandoOperador = signal(false);
+  readonly erroOperador = signal('');
   readonly currentWeek = this.getCurrentWeekLabel(new Date());
   readonly navigationItems = [
     {
@@ -38,6 +42,18 @@ export class App {
   readonly activeSection = signal<(typeof this.navigationItems)[number]>(
     this.navigationItems[0],
   );
+
+  selecionarOperador(id: number, botao: HTMLButtonElement): void {
+    this.erroOperador.set('');
+    this.operadorService.selecionar(id).subscribe({
+      next: () => {
+        this.trocandoOperador.set(false);
+        botao.focus();
+      },
+      error: (erro: unknown) =>
+        this.erroOperador.set(erro instanceof Error ? erro.message : 'Não foi possível selecionar o operador.'),
+    });
+  }
 
   private getCurrentWeekLabel(today: Date): string {
     const monday = new Date(today);

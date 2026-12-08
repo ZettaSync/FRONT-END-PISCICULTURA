@@ -6,6 +6,7 @@ import { OperadorService } from './services/operador.service';
 
 describe('App', () => {
   beforeEach(async () => {
+    localStorage.removeItem('piscicultura:operador-ativo');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter([])],
@@ -19,7 +20,7 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should show the existing toolbar name without registering an operator', async () => {
+  it('should ask for an operator before showing the workspace', async () => {
     const operatorService = TestBed.inject(OperadorService);
     expect(await firstValueFrom(operatorService.listar())).toEqual([
       { id: 1, nome: 'Débora', ativo: true },
@@ -30,8 +31,8 @@ describe('App', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Início');
-    expect(compiled.querySelector('.operator-summary')?.textContent).toContain('Débora');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Quem está operando?');
+    expect(compiled.querySelector('.operator-summary')?.textContent).toContain('Selecione um operador');
     expect(compiled.querySelector('.week-summary strong')?.textContent).toContain('Semana');
   });
 
@@ -51,7 +52,8 @@ describe('App', () => {
     ).toContain('Ana');
   });
 
-  it('should update the selected bottom navigation item', () => {
+  it('should update the selected bottom navigation item', async () => {
+    await firstValueFrom(TestBed.inject(OperadorService).selecionar(1));
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const checklistButton = Array.from(

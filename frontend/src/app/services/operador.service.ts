@@ -11,13 +11,15 @@ import {
 import { mockData } from '../mock-data';
 import { NovoUsuario, Usuario } from '../models/usuario.model';
 
+const CHAVE_OPERADOR_ATIVO = 'piscicultura:operador-ativo';
+
 @Injectable({ providedIn: 'root' })
 export class OperadorService {
   private readonly operadoresSubject = new BehaviorSubject<Usuario[]>(
     mockData.operadores.map((operador) => ({ ...operador })),
   );
   private readonly operadorAtivoIdSubject = new BehaviorSubject<number | null>(
-    null,
+    this.carregarOperadorAtivo(),
   );
   private proximoId =
     Math.max(0, ...mockData.operadores.map(({ id }) => id)) + 1;
@@ -70,8 +72,25 @@ export class OperadorService {
       );
     }
 
+    try {
+      globalThis.localStorage?.setItem(CHAVE_OPERADOR_ATIVO, String(operador.id));
+    } catch {
+      return throwError(() => new Error('O navegador bloqueou o armazenamento. Libere-o para selecionar o operador.'));
+    }
+
     this.operadorAtivoIdSubject.next(operador.id);
     return of({ ...operador });
+  }
+
+  private carregarOperadorAtivo(): number | null {
+    try {
+      const id = globalThis.localStorage?.getItem(CHAVE_OPERADOR_ATIVO);
+      return this.operadoresSubject.value.find(
+        (operador) => operador.ativo && String(operador.id) === id,
+      )?.id ?? null;
+    } catch {
+      return null;
+    }
   }
 
   consultarSelecionado(): Observable<Usuario | null> {
