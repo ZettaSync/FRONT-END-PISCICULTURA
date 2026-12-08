@@ -28,7 +28,7 @@ export class App {
   );
   readonly navigationItems = [
     { id: 'home', label: 'Início', rota: '/' },
-    { id: 'checklist', label: 'Checklist', rota: null },
+    { id: 'checklist', label: 'Checklist', rota: '/checklist' },
     { id: 'tasks', label: 'Tarefas', rota: '/tarefas' },
     { id: 'routine', label: 'Rotina', rota: null },
   ] as const;

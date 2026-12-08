@@ -38,12 +38,7 @@ export class ObservacoesSemana {
     this.operadores().filter((operador) => operador.ativo),
   );
 
-  readonly recipientes = computed(() =>
-    this.recipientesService.recipientes().filter(
-      (recipiente) =>
-        recipiente.ativo || Object.hasOwn(this.dados().observacoes, recipiente.id),
-    ),
-  );
+  readonly recipientes = computed(() => this.recipientesService.recipientes());
 
   selecionarResponsavel(nome: string, selecionado: boolean): void {
     this.responsaveisSelecionados.update((nomes) =>

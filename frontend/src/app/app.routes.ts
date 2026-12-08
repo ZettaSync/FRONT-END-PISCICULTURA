@@ -2,6 +2,12 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: 'checklist',
+    loadComponent: () =>
+      import('./semana/checklist-semanal/checklist-semanal')
+        .then((m) => m.ChecklistSemanal),
+  },
+  {
     path: 'recipientes',
     loadComponent: () =>
       import('./recipientes/lista-recipientes/lista-recipientes')

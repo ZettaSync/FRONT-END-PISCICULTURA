@@ -1,122 +1,152 @@
-<h2>Tarefas avulsas</h2>
+<section class="task-panel" aria-labelledby="task-panel-title">
+  <header class="panel-heading">
+    <div>
+      <p class="eyebrow">ROTINA OPERACIONAL</p>
+      <h1 id="task-panel-title">Tarefas avulsas</h1>
+      @if (operador(); as pessoa) {
+        <p class="operator-caption">Criando como <strong>{{ pessoa.nome }}</strong></p>
+      }
+    </div>
+  </header>
 
-@if (erro()) {
-  <p class="erro" role="alert">{{ erro() }}</p>
-}
+  @if (erro()) {
+    <p class="feedback error" role="alert">{{ erro() }}</p>
+  }
+  @if (mensagem()) {
+    <p class="feedback success" role="status">{{ mensagem() }}</p>
+  }
 
-@if (mensagem()) {
-  <p class="mensagem" role="status">{{ mensagem() }}</p>
-}
-
-@if (operador()) {
-  <div class="filtros">
-    <label>
-      Data do painel
+  @if (operador()) {
+    <section class="panel-controls" aria-label="Data e cadastro de tarefas">
+      <label for="panel-date">Data do painel</label>
       <input
-        #data
+        id="panel-date"
         type="date"
         [value]="dataPainel()"
-        (change)="dataPainel.set(data.value || dataPainel())"
+        (change)="selecionarDataPainel($event)"
       />
-    </label>
+      @if (!formularioAberto()) {
+        <button type="button" class="button primary new-task" (click)="abrirFormulario()">
+          <span aria-hidden="true">＋</span> Nova tarefa
+        </button>
+      }
+    </section>
 
-    @if (!formularioAberto()) {
-      <button type="button" class="botao primario" (click)="abrirFormulario()">
-        + Nova tarefa
-      </button>
-    }
-  </div>
+    @if (formularioAberto()) {
+      <form class="task-card task-form" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+        <h2>{{ tarefaEditada() ? 'Editar tarefa' : 'Nova tarefa' }}</h2>
+        <p class="form-creator">
+          Criada por <strong>{{ tarefaEditada()?.criadoPor ?? operador()?.nome }}</strong>
+        </p>
 
-  @if (formularioAberto()) {
-    <form class="cartao formulario" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
-      <h3>Nova tarefa</h3>
+        <label for="task-title">Título da tarefa</label>
+        <input id="task-title" formControlName="titulo" maxlength="200" required />
+        @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
+          <span class="field-error">Informe um título de até 200 caracteres.</span>
+        }
 
-      <label>
-        Título
-        <input formControlName="titulo" required />
-      </label>
+        <label for="task-description">Descrição ou detalhes</label>
+        <textarea id="task-description" formControlName="descricao" maxlength="1000" rows="3"></textarea>
 
-      <label>
-        Descrição
-        <textarea formControlName="descricao" rows="3"></textarea>
-      </label>
+        <label for="task-date">Data prevista</label>
+        <input id="task-date" type="date" formControlName="dataPrevista" required />
+        @if (formulario.controls.dataPrevista.touched && formulario.controls.dataPrevista.invalid) {
+          <span class="field-error">Informe a data prevista.</span>
+        }
 
-      <label>
-        Data prevista
-        <input type="date" formControlName="dataPrevista" required />
-      </label>
-
-      <label>
-        Responsável
-        <select formControlName="responsavel">
-          <option value="">Sem responsável definido</option>
+        <label for="task-responsible">Responsável pela execução</label>
+        <select id="task-responsible" formControlName="responsavel" required>
+          <option value="">Selecione um operador ativo</option>
           @for (pessoa of operadoresAtivos(); track pessoa.id) {
             <option [value]="pessoa.nome">{{ pessoa.nome }}</option>
           }
         </select>
-      </label>
+        @if (formulario.controls.responsavel.touched && formulario.controls.responsavel.invalid) {
+          <span class="field-error">Selecione um responsável cadastrado.</span>
+        }
 
-      <div class="acoes">
-        <button type="submit" class="botao verde">Salvar tarefa</button>
-        <button type="button" class="botao secundario" (click)="fecharFormulario()">
-          Cancelar
-        </button>
-      </div>
-    </form>
-  }
-
-  <div class="painel">
-    <section aria-labelledby="titulo-pendentes">
-      <h3 id="titulo-pendentes">Pendentes</h3>
-
-      @for (tarefa of painel().pendentes; track tarefa.id) {
-        <article class="cartao">
-          <h4>{{ tarefa.titulo }}</h4>
-          @if (tarefa.descricao) {
-            <p>{{ tarefa.descricao }}</p>
-          }
-          <p>Responsável: {{ tarefa.responsavel || 'Sem responsável definido' }}</p>
-          <button
-            type="button"
-            class="botao verde"
-            [attr.aria-label]="'Concluir ' + tarefa.titulo"
-            (click)="concluir(tarefa.id)"
-          >
-            Concluir
+        <div class="form-actions">
+          <button type="submit" class="button success-button">
+            {{ tarefaEditada() ? 'Salvar alterações' : 'Cadastrar tarefa' }}
           </button>
-        </article>
-      } @empty {
-        <p>Nenhuma tarefa pendente para esta data.</p>
-      }
-    </section>
+          <button type="button" class="button secondary" (click)="fecharFormulario()">Cancelar</button>
+        </div>
+      </form>
+    }
 
-    <section aria-labelledby="titulo-concluidas">
-      <h3 id="titulo-concluidas">Concluídas</h3>
+    <div class="task-columns">
+      <section aria-labelledby="pending-heading">
+        <header class="list-heading">
+          <h2 id="pending-heading">Pendentes</h2>
+          <span class="count pending-count">{{ painel().pendentes.length }}</span>
+        </header>
+        <div class="task-list">
+          @for (tarefa of painel().pendentes; track tarefa.id) {
+            <article class="task-card pending-card">
+              <header class="task-card-heading">
+                <h3>{{ tarefa.titulo }}</h3>
+                <span class="status pending-status">Pendente</span>
+              </header>
+              @if (tarefa.descricao) { <p class="task-description">{{ tarefa.descricao }}</p> }
+              <dl class="task-details">
+                <div><dt>Data prevista</dt><dd>{{ formatarData(tarefa.dataPrevista) }}</dd></div>
+                <div><dt>Responsável</dt><dd>{{ tarefa.responsavel || 'Sem responsável definido' }}</dd></div>
+                <div><dt>Criada por</dt><dd>{{ tarefa.criadoPor }}</dd></div>
+              </dl>
+              <div class="task-actions">
+                @if (podeConcluir(tarefa)) {
+                  <button type="button" class="button success-button" [attr.aria-label]="'Concluir ' + tarefa.titulo" (click)="concluirTarefa(tarefa)">
+                    Marcar como concluída
+                  </button>
+                }
+                @if (podeEditar(tarefa)) {
+                  <button type="button" class="button secondary" [attr.aria-label]="'Editar ' + tarefa.titulo" (click)="editarTarefa(tarefa)">Editar</button>
+                  <button type="button" class="button danger" [attr.aria-label]="'Excluir ' + tarefa.titulo" (click)="excluirTarefa(tarefa)">Excluir</button>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="empty-state">Nenhuma tarefa pendente para {{ formatarData(dataPainel()) }}.</p>
+          }
+        </div>
+      </section>
 
-      @for (tarefa of painel().concluidas; track tarefa.id) {
-        <article class="cartao">
-          <h4>{{ tarefa.titulo }}</h4>
-          @if (tarefa.descricao) {
-            <p>{{ tarefa.descricao }}</p>
+      <section aria-labelledby="completed-heading">
+        <header class="list-heading">
+          <h2 id="completed-heading">Concluídas</h2>
+          <span class="count completed-count">{{ painel().concluidas.length }}</span>
+        </header>
+        <div class="task-list">
+          @for (tarefa of painel().concluidas; track tarefa.id) {
+            <article class="task-card completed-card">
+              <header class="task-card-heading">
+                <h3>{{ tarefa.titulo }}</h3>
+                <span class="status completed-status">Concluída</span>
+              </header>
+              @if (tarefa.descricao) { <p class="task-description">{{ tarefa.descricao }}</p> }
+              <dl class="task-details">
+                <div><dt>Data prevista</dt><dd>{{ formatarData(tarefa.dataPrevista) }}</dd></div>
+                <div><dt>Responsável</dt><dd>{{ tarefa.responsavel || 'Sem responsável definido' }}</dd></div>
+                <div><dt>Criada por</dt><dd>{{ tarefa.criadoPor }}</dd></div>
+                <div><dt>Concluída por</dt><dd>{{ tarefa.concluidaPor || 'Não informado' }}</dd></div>
+                @if (tarefa.horarioConclusao) {
+                  <div><dt>Concluída em</dt><dd>{{ formatarHorario(tarefa.horarioConclusao) }}</dd></div>
+                }
+              </dl>
+              @if (podeEditar(tarefa)) {
+                <div class="task-actions">
+                  <button type="button" class="button secondary" [attr.aria-label]="'Editar ' + tarefa.titulo" (click)="editarTarefa(tarefa)">Editar</button>
+                  <button type="button" class="button danger" [attr.aria-label]="'Excluir ' + tarefa.titulo" (click)="excluirTarefa(tarefa)">Excluir</button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="empty-state">Nenhuma tarefa concluída para {{ formatarData(dataPainel()) }}.</p>
           }
-          <p>Responsável: {{ tarefa.responsavel || 'Sem responsável definido' }}</p>
-          @if (tarefa.concluidaPor) {
-            <p>Concluída por {{ tarefa.concluidaPor }}</p>
-          }
-        </article>
-      } @empty {
-        <p>Nenhuma tarefa concluída para esta data.</p>
-      }
-    </section>
-  </div>
-} @else {
-  <label class="selecao-operador">
-    Selecione o operador para ver as tarefas
-    <select #selecao (change)="selecionarOperador(selecao.value)">
-      <option value="">Escolha um operador</option>
-      @for (pessoa of operadoresAtivos(); track pessoa.id) {
-        <option [value]="pessoa.id">{{ pessoa.nome }}</option>
-      }
-    </select>
-  </label>
-}
+        </div>
+      </section>
+    </div>
+  } @else {
+    <p class="empty-state" role="status">Selecione um operador ativo na barra superior para acompanhar as tarefas.</p>
+  }
+</section>

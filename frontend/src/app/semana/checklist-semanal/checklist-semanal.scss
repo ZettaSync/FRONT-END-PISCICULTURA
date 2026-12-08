@@ -1,0 +1,310 @@
+:host {
+  display: block;
+  color: #17302d;
+}
+
+.checklist-page {
+  width: 100%;
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.checklist-heading { margin-bottom: 1.25rem; }
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #075e55;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.checklist-heading h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.week-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  margin: 0.55rem 0 0;
+  color: #526561;
+  font-size: 0.82rem;
+}
+
+.weekday-filter {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.weekday-filter legend {
+  margin-bottom: 0.45rem;
+  color: #344b46;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.weekday-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(48px, 1fr));
+  gap: 0.45rem;
+}
+
+.weekday-option {
+  min-height: 50px;
+  border: 1px solid #aabdb8;
+  border-radius: 13px;
+  background: #fff;
+  color: #344b46;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.weekday-option.selected {
+  border-color: #075e55;
+  background: #075e55;
+  color: #fff;
+}
+
+.weekday-option:focus-visible,
+.activity-button:focus-visible,
+.filters input:focus-visible,
+.filters select:focus-visible {
+  outline: 3px solid #08786d;
+  outline-offset: 2px;
+}
+
+.filters {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.35rem;
+}
+
+.filter-field {
+  display: grid;
+  gap: 0.35rem;
+  color: #344b46;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.filter-field input,
+.filter-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #9eafaa;
+  border-radius: 12px;
+  background: #fff;
+  color: #17302d;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.results-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.7rem;
+}
+
+.results-heading h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.checklist-cards {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.checklist-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d1dfdb;
+  border-radius: 17px;
+  background: #fff;
+}
+
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #e7eeec;
+}
+
+.card-heading h3 {
+  margin: 0;
+  color: #17302d;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.card-sector {
+  margin: 0.22rem 0 0;
+  color: #526561;
+  font-size: 0.82rem;
+}
+
+.card-details {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.75rem 0;
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.detail-row dt {
+  color: #526561;
+  font-weight: 700;
+}
+
+.detail-row dd {
+  min-width: 0;
+  margin: 0;
+  color: #263e39;
+  overflow-wrap: anywhere;
+}
+
+.activity-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.activity-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 0.35rem;
+  width: 100%;
+  min-height: 58px;
+  padding: 0.4rem;
+  border: 1px solid #075e55;
+  border-radius: 13px;
+  background: #fff;
+  color: #06483f;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.activity-code {
+  grid-row: 1 / span 2;
+  display: grid;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border-radius: 10px;
+  background: #e6f4f1;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.activity-name {
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.activity-state {
+  color: #526561;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
+.activity-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.activity.completed .activity-button {
+  border-color: #2b755a;
+  background: #edf7f1;
+  color: #174d39;
+}
+
+.activity.completed .activity-code {
+  background: #2b755a;
+  color: #fff;
+}
+
+.activity.completed .activity-state {
+  font-weight: 800;
+}
+
+.activity-meta {
+  margin: 0.3rem 0 0;
+  color: #3d6254;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding: 2rem 1.25rem;
+  border: 1px dashed #aabdb8;
+  border-radius: 17px;
+  background: #fff;
+  text-align: center;
+}
+
+.empty-symbol {
+  color: #075e55;
+  font-size: 2rem;
+}
+
+.empty-state h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.05rem;
+}
+
+.empty-state p,
+.list-status {
+  max-width: 28rem;
+  margin: 0;
+  color: #526561;
+  font-size: 0.86rem;
+}
+
+@media (min-width: 600px) {
+  .filters {
+    grid-template-columns: minmax(12rem, 0.7fr) minmax(16rem, 1.3fr);
+    align-items: end;
+  }
+
+}
+
+@media (min-width: 900px) {
+  .checklist-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+

@@ -9,7 +9,6 @@ import {
   take,
   throwError,
 } from 'rxjs';
-import { mockData } from '../mock-data';
 import { EdicaoTarefaAvulsa, NovaTarefaAvulsa, TarefaAvulsa } from '../models/tarefa-avulsa.model';
 import { Usuario } from '../models/usuario.model';
 import { OperadorService } from './operador.service';
@@ -22,39 +21,21 @@ interface TarefaArmazenada {
 @Injectable({ providedIn: 'root' })
 export class TarefaService {
   private readonly operadorService = inject(OperadorService);
-  private readonly tarefas = new Map<number, TarefaArmazenada>(
-    mockData.tarefasAvulsas.map((tarefa): [number, TarefaArmazenada] => {
-      const criador = mockData.operadores.find(
-        ({ nome }) => nome === tarefa.criadoPor,
-      );
-      if (!criador) {
-        throw new Error(
-          `O criador "${tarefa.criadoPor}" da tarefa mockada não está cadastrado.`,
-        );
-      }
-
-      return [
-        tarefa.id,
-        { tarefa: { ...tarefa }, criadorId: criador.id },
-      ];
-    }),
-  );
+  private readonly tarefas = new Map<number, TarefaArmazenada>();
   private readonly alteracoesSubject = new BehaviorSubject(0);
-  private proximoId = Math.max(0, ...this.tarefas.keys()) + 1;
+  private proximoId = 1;
 
   readonly tarefasDoOperadorAtivo$: Observable<TarefaAvulsa[]> = combineLatest([
     this.operadorService.operadorAtivo$,
     this.alteracoesSubject,
   ]).pipe(
-    map(([operador]) =>
-      operador
-        ? Array.from(this.tarefas.values())
-            .filter(
-              ({ criadorId, tarefa }) =>
-                criadorId === operador.id || tarefa.responsavel === operador.nome,
-            )
-            .map(({ tarefa }) => ({ ...tarefa }))
-        : [],
+    map(([operador]) => operador
+      ? Array.from(this.tarefas.values())
+          .filter(({ criadorId, tarefa }) =>
+            criadorId === operador.id || tarefa.responsavel === operador.nome,
+          )
+          .map(({ tarefa }) => ({ ...tarefa }))
+      : [],
     ),
   );
 
@@ -65,14 +46,16 @@ export class TarefaService {
   criar(novaTarefa: NovaTarefaAvulsa): Observable<TarefaAvulsa> {
     const titulo = novaTarefa.titulo.trim();
     const dataPrevista = novaTarefa.dataPrevista.trim();
+    const responsavel = novaTarefa.responsavel?.trim();
     if (!titulo || !dataPrevista) {
-      return throwError(
-        () => new Error('Título e data prevista são obrigatórios.'),
-      );
+      return throwError(() => new Error('Título e data prevista são obrigatórios.'));
+    }
+    if (!responsavel) {
+      return throwError(() => new Error('Selecione um responsável cadastrado.'));
     }
 
     return this.comOperadorAtivo((operador) =>
-      this.validarResponsavel(novaTarefa.responsavel).pipe(
+      this.validarResponsavel(responsavel).pipe(
         switchMap(() => {
           const tarefa: TarefaAvulsa = {
             id: this.proximoId++,
@@ -82,10 +65,7 @@ export class TarefaService {
             concluida: false,
             ...this.opcionais(novaTarefa),
           };
-          this.tarefas.set(tarefa.id, {
-            tarefa,
-            criadorId: operador.id,
-          });
+          this.tarefas.set(tarefa.id, { tarefa, criadorId: operador.id });
           this.notificarAlteracao();
           return of({ ...tarefa });
         }),
@@ -93,20 +73,12 @@ export class TarefaService {
     );
   }
 
-  editar(
-    id: number,
-    alteracoes: EdicaoTarefaAvulsa,
-  ): Observable<TarefaAvulsa> {
+  editar(id: number, alteracoes: EdicaoTarefaAvulsa): Observable<TarefaAvulsa> {
     if (alteracoes.titulo !== undefined && !alteracoes.titulo.trim()) {
       return throwError(() => new Error('O título da tarefa não pode ficar vazio.'));
     }
-    if (
-      alteracoes.dataPrevista !== undefined &&
-      !alteracoes.dataPrevista.trim()
-    ) {
-      return throwError(
-        () => new Error('A data prevista da tarefa não pode ficar vazia.'),
-      );
+    if (alteracoes.dataPrevista !== undefined && !alteracoes.dataPrevista.trim()) {
+      return throwError(() => new Error('A data prevista da tarefa não pode ficar vazia.'));
     }
 
     return this.comOperadorAtivo((operador) => {
@@ -115,17 +87,16 @@ export class TarefaService {
         return this.tarefaInacessivel();
       }
 
-      return this.validarResponsavel(alteracoes.responsavel).pipe(
+      const validarAtribuicao = alteracoes.responsavel === undefined
+        ? of(void 0)
+        : this.validarResponsavel(alteracoes.responsavel);
+      return validarAtribuicao.pipe(
         switchMap(() => {
           registro.tarefa = {
             ...registro.tarefa,
             ...alteracoes,
-            ...(alteracoes.titulo !== undefined
-              ? { titulo: alteracoes.titulo.trim() }
-              : {}),
-            ...(alteracoes.dataPrevista !== undefined
-              ? { dataPrevista: alteracoes.dataPrevista.trim() }
-              : {}),
+            ...(alteracoes.titulo !== undefined ? { titulo: alteracoes.titulo.trim() } : {}),
+            ...(alteracoes.dataPrevista !== undefined ? { dataPrevista: alteracoes.dataPrevista.trim() } : {}),
             ...(alteracoes.responsavel !== undefined
               ? { responsavel: alteracoes.responsavel.trim() || undefined }
               : {}),
@@ -158,16 +129,11 @@ export class TarefaService {
     return this.atualizarConclusao(id, false);
   }
 
-  private atualizarConclusao(
-    id: number,
-    concluida: boolean,
-  ): Observable<TarefaAvulsa> {
+  private atualizarConclusao(id: number, concluida: boolean): Observable<TarefaAvulsa> {
     return this.comOperadorAtivo((operador) => {
       const registro = this.tarefas.get(id);
-      const podeConcluir =
-        registro &&
-        (registro.criadorId === operador.id ||
-          registro.tarefa.responsavel === operador.nome);
+      const podeConcluir = registro &&
+        (registro.criadorId === operador.id || registro.tarefa.responsavel === operador.nome);
       if (!registro || !podeConcluir) {
         return this.tarefaInacessivel();
       }
@@ -189,33 +155,25 @@ export class TarefaService {
     });
   }
 
-  private comOperadorAtivo<T>(
-    operacao: (operador: Usuario) => Observable<T>,
-  ): Observable<T> {
+  private comOperadorAtivo<T>(operacao: (operador: Usuario) => Observable<T>): Observable<T> {
     return this.operadorService.operadorAtivo$.pipe(
       take(1),
-      switchMap((operador) =>
-        operador
-          ? operacao(operador)
-          : throwError(
-              () => new Error('Selecione um operador antes de gerenciar tarefas.'),
-            ),
+      switchMap((operador) => operador
+        ? operacao(operador)
+        : throwError(() => new Error('Selecione um operador antes de gerenciar tarefas.')),
       ),
     );
   }
 
   private validarResponsavel(nome?: string): Observable<void> {
     if (!nome?.trim()) {
-      return of(void 0);
+      return throwError(() => new Error('Selecione um responsável cadastrado.'));
     }
 
     return this.operadorService.consultarPorNome(nome).pipe(
-      switchMap((operador) =>
-        operador
-          ? of(void 0)
-          : throwError(
-              () => new Error('O responsável informado não está cadastrado.'),
-            ),
+      switchMap((operador) => operador?.ativo
+        ? of(void 0)
+        : throwError(() => new Error('Selecione um responsável ativo cadastrado.')),
       ),
     );
   }
@@ -232,9 +190,7 @@ export class TarefaService {
   }
 
   private tarefaInacessivel(): Observable<never> {
-    return throwError(
-      () => new Error('Tarefa não encontrada para o operador ativo.'),
-    );
+    return throwError(() => new Error('Tarefa não encontrada para o operador ativo.'));
   }
 
   private notificarAlteracao(): void {

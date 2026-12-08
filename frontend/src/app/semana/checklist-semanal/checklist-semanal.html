@@ -1,0 +1,135 @@
+<section class="checklist-page" aria-labelledby="checklist-title">
+  <header class="checklist-heading">
+    <div>
+      <p class="eyebrow">ROTINA OPERACIONAL</p>
+      <h1 id="checklist-title">Checklist semanal</h1>
+      @if (semana(); as dadosSemana) {
+        <p class="week-range">{{ formatarData(dadosSemana.dataInicio) }} – {{ formatarData(dadosSemana.dataFim) }} <span>L · Limpeza</span><span>TPA · Troca parcial de água</span></p>
+      }
+    </div>
+  </header>
+
+  <fieldset class="weekday-filter">
+    <legend>Selecione o dia</legend>
+    <div class="weekday-options" role="group" aria-label="Filtrar checklist por dia da semana">
+      @for (dia of dias; track dia.codigo) {
+        <button
+          type="button"
+          class="weekday-option"
+          [class.selected]="diaSelecionado() === dia.codigo"
+          [attr.aria-pressed]="diaSelecionado() === dia.codigo"
+          [attr.aria-label]="dia.nome"
+          (click)="selecionarDia(dia.codigo)"
+        >{{ dia.abreviacao }}</button>
+      }
+    </div>
+  </fieldset>
+
+  <section class="filters" aria-label="Filtrar recipientes">
+    <label class="filter-field" for="sector-filter">
+      <span>Setor</span>
+      <select id="sector-filter" [value]="setorSelecionado()" (change)="selecionarSetor($event)">
+        <option value="">Todos os setores</option>
+        @for (setor of setores(); track setor) {
+          <option [value]="setor">{{ setor }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="filter-field" for="checklist-search">
+      <span>Buscar recipiente ou espécie</span>
+      <input id="checklist-search" type="search" autocomplete="off" placeholder="Digite para pesquisar" [value]="busca()" (input)="atualizarBusca($event)" />
+    </label>
+  </section>
+
+  @if (!semana()) {
+    <p class="list-status" role="status">Carregando checklist…</p>
+  } @else if (semana()!.itens.length === 0) {
+    <section class="empty-state" role="status">
+      <span class="empty-symbol" aria-hidden="true">□</span>
+      <h2>Nenhum recipiente ativo</h2>
+      <p>O checklist semanal será gerado a partir dos recipientes ativos cadastrados.</p>
+    </section>
+  } @else if (itensFiltrados().length === 0) {
+    <section class="empty-state" role="status">
+      <span class="empty-symbol" aria-hidden="true">⌕</span>
+      <h2>Nenhum resultado</h2>
+      <p>Tente outro setor ou termo de busca.</p>
+    </section>
+  } @else {
+    <div class="results-heading" aria-live="polite">
+      <h2>{{ dias[diaSelecionadoIndex].nome }}</h2>
+      <span>{{ itensFiltrados().length }} {{ itensFiltrados().length === 1 ? 'recipiente' : 'recipientes' }}</span>
+    </div>
+
+    <div class="checklist-cards">
+      @for (item of itensFiltrados(); track item.aquarioTanque.id) {
+        <article class="checklist-card" [attr.aria-labelledby]="'recipiente-' + item.aquarioTanque.id">
+          <header class="card-heading">
+            <div>
+              <h3 [id]="'recipiente-' + item.aquarioTanque.id">{{ item.aquarioTanque.nomeRecipiente }}</h3>
+              <p class="card-sector">{{ item.aquarioTanque.setor }}</p>
+            </div>
+          </header>
+
+          <dl class="card-details">
+            <div class="detail-row">
+              <dt>Espécies</dt>
+              <dd>{{ item.aquarioTanque.especies.join(', ') }}</dd>
+            </div>
+            @if (item.responsaveis.length) {
+              <div class="detail-row">
+                <dt>Responsáveis</dt>
+                <dd>{{ item.responsaveis.join(', ') }}</dd>
+              </div>
+            }
+            @if (item.observacao.trim()) {
+              <div class="detail-row observation-row">
+                <dt>Observação</dt>
+                <dd>{{ item.observacao }}</dd>
+              </div>
+            }
+          </dl>
+
+          <div class="activity-actions" [attr.aria-label]="'Atividades de ' + item.aquarioTanque.nomeRecipiente + ' para ' + dias[diaSelecionadoIndex].nome">
+            <section class="activity" [class.completed]="estaMarcado(item, 'limpeza')">
+              <button
+                type="button"
+                class="activity-button"
+                [disabled]="estaMarcado(item, 'limpeza') || marcando() === chaveAcao(item, 'limpeza') || !!marcando()"
+                [attr.aria-label]="estaMarcado(item, 'limpeza') ? 'Limpeza concluída' : 'Marcar limpeza de ' + item.aquarioTanque.nomeRecipiente"
+                [attr.aria-pressed]="estaMarcado(item, 'limpeza')"
+                (click)="marcar(item, 'limpeza')"
+              >
+                <span class="activity-code">L</span>
+                <span class="activity-name">Limpeza</span>
+                <span class="activity-state">{{ estaMarcado(item, 'limpeza') ? 'Feita' : 'Marcar' }}</span>
+              </button>
+              @if (quemMarcou(item, 'limpeza'); as limpezaPor) {
+                <p class="activity-meta"><span aria-hidden="true">✓</span> {{ limpezaPor }}</p>
+              }
+            </section>
+
+            <section class="activity" [class.completed]="estaMarcado(item, 'tpa')">
+              <button
+                type="button"
+                class="activity-button"
+                [disabled]="estaMarcado(item, 'tpa') || marcando() === chaveAcao(item, 'tpa') || !!marcando()"
+                [attr.aria-label]="estaMarcado(item, 'tpa') ? 'TPA concluída' : 'Marcar TPA de ' + item.aquarioTanque.nomeRecipiente"
+                [attr.aria-pressed]="estaMarcado(item, 'tpa')"
+                (click)="marcar(item, 'tpa')"
+              >
+                <span class="activity-code">TPA</span>
+                <span class="activity-name">Troca parcial</span>
+                <span class="activity-state">{{ estaMarcado(item, 'tpa') ? 'Feita' : 'Marcar' }}</span>
+              </button>
+              @if (quemMarcou(item, 'tpa'); as tpaPor) {
+                <p class="activity-meta"><span aria-hidden="true">✓</span> {{ tpaPor }}</p>
+              }
+            </section>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
