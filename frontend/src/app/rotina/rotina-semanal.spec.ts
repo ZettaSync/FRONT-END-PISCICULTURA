@@ -1,70 +1,34 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { API_URL } from '../services/api-config';
 import { RotinaSemanal } from './rotina-semanal';
-import { RotinaService } from '../services/rotina.service';
 
-describe('RotinaSemanal', () => {
-  let fixture: ComponentFixture<RotinaSemanal>;
-  let component: RotinaSemanal;
-  let service: RotinaService;
+const segunda = { id: 17, diaSemana: 'SEG' as const, atividades: ['Limpar aquários'], ativo: true };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [RotinaSemanal] }).compileComponents();
-    service = TestBed.inject(RotinaService);
-    fixture = TestBed.createComponent(RotinaSemanal);
-    component = fixture.componentInstance;
+describe('Rotina com API', () => {
+  it('carrega a rotina e salva pelo código do dia, preservando o rascunho em caso de falha', () => {
+    TestBed.configureTestingModule({
+      imports: [RotinaSemanal],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(RotinaSemanal);
+    const componente = fixture.componentInstance;
     fixture.detectChanges();
-  });
+    http.expectOne({ method: 'GET', url: API_URL + '/rotina' }).flush([segunda]);
 
-  it('exibe a rotina inicial de segunda a sexta e suas áreas correspondentes', () => {
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(component.dias().map(({ diaSemana }) => diaSemana)).toEqual(['SEG', 'TER', 'QUA', 'QUI', 'SEX']);
-    expect(texto).toContain('Segunda-feira');
-    expect(texto).toContain('Aquários');
-    expect(texto).toContain('Terça-feira');
-    expect(texto).toContain('Plantas');
-    expect(texto).toContain('Quarta-feira');
-    expect(texto).toContain('Alvenaria');
-    expect(texto).toContain('Quinta-feira');
-    expect(texto).toContain('Caixas');
-    expect(texto).toContain('Sexta-feira');
-    expect(texto).toContain('Limpeza');
-  });
+    componente.atualizarAtividade(17, 0, 'Revisar filtro');
+    componente.salvar(segunda);
+    const destino = API_URL + '/rotina/SEG';
+    http.expectOne({ method: 'PUT', url: destino }).flush(null, { status: 503, statusText: 'Indisponível' });
+    expect(componente.atividadesDoDia(17)).toEqual(['Revisar filtro']);
 
-  it('adiciona e edita atividades e metas do dia selecionado', () => {
-    const segunda = component.dias()[0];
-    const terca = component.dias()[1];
-    const atividadesTerca = [...terca.atividades];
-    const indice = component.atividadesDoDia(segunda.id).length;
-    component.adicionarAtividade(segunda.id);
-    component.atualizarAtividade(segunda.id, indice, 'Meta: limpar todos os aquários');
-    component.salvar(segunda);
-    fixture.detectChanges();
-
-    expect(service.consultar().find(({ id }) => id === segunda.id)?.atividades).toContain(
-      'Meta: limpar todos os aquários',
-    );
-    expect(service.consultar().find(({ id }) => id === terca.id)?.atividades).toEqual(atividadesTerca);
-  });
-
-  it('remove atividades e atualiza o estado exibido ao salvar', () => {
-    const segunda = component.dias()[0];
-    component.removerAtividade(segunda.id, 0);
-    component.salvar(segunda);
-    fixture.detectChanges();
-
-    expect(service.consultar()[0].atividades).toEqual(segunda.atividades.slice(1));
-    expect(fixture.nativeElement.textContent).toContain('Rotina de Segunda-feira salva.');
-  });
-
-  it('ativa e desativa a rotina sem alterar os demais dias', () => {
-    const segunda = component.dias()[0];
-    const terca = component.dias()[1];
-    component.alternarAtivo(segunda, false);
-    fixture.detectChanges();
-
-    const atualizadas = service.consultar();
-    expect(atualizadas[0].ativo).toBe(false);
-    expect(atualizadas[1]).toEqual(terca);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Inativa');
+    componente.salvar(segunda);
+    const salvar = http.expectOne({ method: 'PUT', url: destino });
+    expect(salvar.request.body.atividades).toEqual(['Revisar filtro']);
+    salvar.flush({ ...segunda, atividades: ['Revisar filtro'] });
+    expect(componente.dias()[0].atividades).toEqual(['Revisar filtro']);
+    http.verify();
   });
 });

@@ -1,116 +1,72 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subject, firstValueFrom } from 'rxjs';
-import { mockData } from '../../mock-data';
-import { ChecklistSemanalService } from '../../services/checklist-semanal.service';
-import { OperadorService } from '../../services/operador.service';
-import { RecipientesService } from '../../services/recipientes.service';
+import { Subject } from 'rxjs';
+import type { SemanaControle } from '../../models/semana-controle.model';
+import { API_URL } from '../../services/api-config';
+import { OperadorApiService } from '../../services/operador-api.service';
 import { ChecklistSemanal } from './checklist-semanal';
 
-describe('ChecklistSemanal', () => {
-  let fixture: ComponentFixture<ChecklistSemanal>;
-  let component: ChecklistSemanal;
-  let recipientes: RecipientesService;
-  let operadores: OperadorService;
-  let checklist: ChecklistSemanalService;
-  let acaoSnackbar: Subject<void>;
-  let snackbar: { open: ReturnType<typeof vi.fn> };
+const registro = { id: 25, diaSemana: 'SEG' as const, limpezaFeita: false, tpaFeita: false };
+const semana: SemanaControle = {
+  id: 12, dataInicio: '2026-12-07', dataFim: '2026-12-11', responsaveis: [],
+  itens: [{
+    aquarioTanque: { id: 4, nomeRecipiente: 'Tanque 01', setor: 'Engorda', especies: ['Tilápia'], ativo: true },
+    observacao: '', responsaveis: [], registros: [registro],
+  }],
+};
 
-  beforeEach(async () => {
-    localStorage.removeItem('piscicultura:operador-ativo');
-    localStorage.removeItem('piscicultura:recipientes');
-    acaoSnackbar = new Subject<void>();
-    snackbar = {
-      open: vi.fn(() => ({ onAction: () => acaoSnackbar.asObservable() })),
-    };
+describe('Checklist com API', () => {
+  let http: HttpTestingController;
+  let componente: ChecklistSemanal;
+  let desfazer: Subject<void>;
 
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    desfazer = new Subject();
+    TestBed.configureTestingModule({
       imports: [ChecklistSemanal],
-    }).overrideProvider(MatSnackBar, { useValue: snackbar }).compileComponents();
-
-    recipientes = TestBed.inject(RecipientesService);
-    operadores = TestBed.inject(OperadorService);
-    checklist = TestBed.inject(ChecklistSemanalService);
-    const base = recipientes.recipientes()[0];
-    const setorA = mockData.setores[0];
-    const setorB = mockData.setores[1];
-    const especieTilapia = mockData.especies.find((especie) => especie.startsWith('Til'))!;
-    recipientes.recipientes.set([
-      { ...base, id: 1, nomeRecipiente: 'Tanque 01', setor: setorA, especies: [especieTilapia] },
-      { ...base, id: 2, nomeRecipiente: 'Aquário 02', setor: setorB, especies: ['Betta'] },
-    ]);
-    const operador = (await firstValueFrom(operadores.listar()))[0];
-    await firstValueFrom(operadores.selecionar(operador.id));
-
-    fixture = TestBed.createComponent(ChecklistSemanal);
-    component = fixture.componentInstance;
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: OperadorApiService, useValue: { operadorAtivo: () => ({ id: 8, nome: 'Débora', ativo: true }) } },
+      ],
+    }).overrideProvider(MatSnackBar, { useValue: { open: () => ({ onAction: () => desfazer }) } });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ChecklistSemanal);
+    componente = fixture.componentInstance;
     fixture.detectChanges();
-    await fixture.whenStable();
+    carregarSemana();
+    componente.selecionarDia('SEG');
   });
 
-  it('should combine weekday, sector, and species/name search filters', () => {
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([1, 2]);
+  afterEach(() => http.verify());
 
-    component.setorSelecionado.set(mockData.setores[1]);
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([2]);
+  function carregarSemana() {
+    http.expectOne(API_URL + '/semanas/atual').flush(semana);
+  }
 
-    component.setorSelecionado.set('');
-    component.busca.set('tanque');
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([1]);
+  it('marca e desfaz usando o ID do registro e o ID do operador da API', () => {
+    componente.marcar(semana.itens[0], 'limpeza');
+    const marcar = http.expectOne({ method: 'PATCH', url: API_URL + '/registros/25/marcar' });
+    expect(marcar.request.body).toEqual({ tipo: 'LIMPEZA', usuarioId: 8 });
+    marcar.flush({ ...registro, limpezaFeita: true, limpezaPor: 'Débora', limpezaHora: '2026-12-07T12:00:00' });
+    expect(componente.semana()?.itens[0].registros[0].limpezaFeita).toBe(true);
 
-    component.selecionarDia('TER');
-    component.busca.set('');
-    component.setorSelecionado.set(mockData.setores[1]);
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([2]);
-
-    component.busca.set('BETTA');
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([2]);
-
-    component.busca.set('tilapia');
-    expect(component.itensFiltrados()).toEqual([]);
-
-    component.setorSelecionado.set('');
-    expect(component.itensFiltrados().map(({ aquarioTanque }) => aquarioTanque.id)).toEqual([1]);
+    desfazer.next();
+    const desmarcar = http.expectOne({ method: 'PATCH', url: API_URL + '/registros/25/desfazer' });
+    expect(desmarcar.request.body).toEqual({ tipo: 'LIMPEZA', usuarioId: 8 });
+    desmarcar.flush(registro);
+    expect(componente.semana()?.itens[0].registros[0].limpezaFeita).toBe(false);
   });
 
-  it('should update L and TPA with one tap and let the snackbar undo the action', async () => {
-    component.selecionarDia('SEG');
-    fixture.detectChanges();
-    const cleaningButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Marcar limpeza de Tanque 01"]',
-    ) as HTMLButtonElement;
-    expect(cleaningButton).toBeTruthy();
-    cleaningButton.click();
-    fixture.detectChanges();
-
-    expect(snackbar.open).toHaveBeenCalledWith(
-      'Limpeza registrada · Tanque 01',
-      'Desfazer',
-      expect.objectContaining({ duration: 8000 }),
-    );
-    const operador = await firstValueFrom(operadores.consultarSelecionado());
-    let semana = await firstValueFrom(checklist.consultarSemana(component.inicioSemanaISO));
-    expect(semana.itens[0].registros[component.diaSelecionadoIndex].limpezaFeita).toBe(true);
-    expect(semana.itens[0].registros[component.diaSelecionadoIndex].limpezaPor).toBe(operador?.nome);
-    expect(semana.itens[0].registros[component.diaSelecionadoIndex].limpezaHora).toBeTruthy();
-
-    acaoSnackbar.next();
-    semana = await firstValueFrom(checklist.consultarSemana(component.inicioSemanaISO));
-    expect(semana.itens[0].registros[component.diaSelecionadoIndex].limpezaFeita).toBe(false);
-
-    const events = await firstValueFrom(checklist.consultarEventosDesfazer());
-    expect(events[0]).toMatchObject({ operador: operador?.nome, atividade: 'limpeza' });
-
-    component.selecionarDia('SEX');
-    fixture.detectChanges();
-    const tpaButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Marcar TPA de Tanque 01"]',
-    ) as HTMLButtonElement;
-    tpaButton.click();
-    fixture.detectChanges();
-    semana = await firstValueFrom(checklist.consultarSemana(component.inicioSemanaISO));
-    const registros = semana.itens[0].registros;
-    expect(registros.find(({ diaSemana }) => diaSemana === 'SEG')?.tpaFeita).toBe(false);
-    expect(registros.find(({ diaSemana }) => diaSemana === 'SEX')?.tpaFeita).toBe(true);
+  it('pede atualização antes de repetir uma ação sem confirmação', () => {
+    componente.marcar(semana.itens[0], 'tpa');
+    http.expectOne(API_URL + '/registros/25/marcar').flush(null, { status: 503, statusText: 'Indisponível' });
+    componente.marcar(semana.itens[0], 'tpa');
+    http.expectNone(API_URL + '/registros/25/marcar');
+    expect(componente.erro()).toContain('Atualize o checklist');
+    componente.carregar();
+    carregarSemana();
+    expect(componente.erro()).toBe('');
   });
 });

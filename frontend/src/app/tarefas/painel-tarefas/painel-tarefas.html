@@ -16,6 +16,10 @@
     <p class="feedback success" role="status">{{ mensagem() }}</p>
   }
 
+  @if (ocupado()) { <p role="status">Consultando a API…</p> }
+  @if (precisaAtualizar()) {
+    <button type="button" class="button secondary" [disabled]="ocupado()" (click)="carregar()">Atualizar tarefas</button>
+  }
   @if (operador()) {
     <section class="panel-controls" aria-label="Data e cadastro de tarefas">
       <label for="panel-date">Data do painel</label>
@@ -23,7 +27,7 @@
         id="panel-date"
         type="date"
         [value]="dataPainel()"
-        (change)="selecionarDataPainel($event)"
+        [disabled]="ocupado()" (change)="selecionarDataPainel($event)"
       />
       @if (!formularioAberto()) {
         <button type="button" class="button primary new-task" (click)="abrirFormulario()">
@@ -34,9 +38,9 @@
 
     @if (formularioAberto()) {
       <form class="task-card task-form" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
-        <h2>{{ tarefaEditada() ? 'Editar tarefa' : 'Nova tarefa' }}</h2>
+        <h2>Nova tarefa</h2>
         <p class="form-creator">
-          Criada por <strong>{{ tarefaEditada()?.criadoPor ?? operador()?.nome }}</strong>
+          Criada por <strong>{{ operador()?.nome }}</strong>
         </p>
 
         <label for="task-title">Título da tarefa</label>
@@ -66,8 +70,8 @@
         }
 
         <div class="form-actions">
-          <button type="submit" class="button success-button">
-            {{ tarefaEditada() ? 'Salvar alterações' : 'Cadastrar tarefa' }}
+          <button type="submit" class="button success-button" [disabled]="ocupado() || precisaAtualizar()">
+            Salvar tarefa
           </button>
           <button type="button" class="button secondary" (click)="fecharFormulario()">Cancelar</button>
         </div>
@@ -95,13 +99,9 @@
               </dl>
               <div class="task-actions">
                 @if (podeConcluir(tarefa)) {
-                  <button type="button" class="button success-button" [attr.aria-label]="'Concluir ' + tarefa.titulo" (click)="concluirTarefa(tarefa)">
+                  <button type="button" class="button success-button" [disabled]="ocupado() || precisaAtualizar()" [attr.aria-label]="'Concluir ' + tarefa.titulo" (click)="concluirTarefa(tarefa)">
                     Marcar como concluída
                   </button>
-                }
-                @if (podeEditar(tarefa)) {
-                  <button type="button" class="button secondary" [attr.aria-label]="'Editar ' + tarefa.titulo" (click)="editarTarefa(tarefa)">Editar</button>
-                  <button type="button" class="button danger" [attr.aria-label]="'Excluir ' + tarefa.titulo" (click)="excluirTarefa(tarefa)">Excluir</button>
                 }
               </div>
             </article>
@@ -133,12 +133,6 @@
                   <div><dt>Concluída em</dt><dd>{{ formatarHorario(tarefa.horarioConclusao) }}</dd></div>
                 }
               </dl>
-              @if (podeEditar(tarefa)) {
-                <div class="task-actions">
-                  <button type="button" class="button secondary" [attr.aria-label]="'Editar ' + tarefa.titulo" (click)="editarTarefa(tarefa)">Editar</button>
-                  <button type="button" class="button danger" [attr.aria-label]="'Excluir ' + tarefa.titulo" (click)="excluirTarefa(tarefa)">Excluir</button>
-                </div>
-              }
             </article>
           } @empty {
             <p class="empty-state">Nenhuma tarefa concluída para {{ formatarData(dataPainel()) }}.</p>

@@ -1,65 +1,81 @@
 <h2>Observações e responsáveis</h2>
-<p>Semana de {{ inicioSemana | date:'dd/MM/yyyy' }} a {{ fimSemana | date:'dd/MM/yyyy' }}</p>
 
-<p class="feedback" role="status">{{ feedback() }}</p>
+@if (carregando()) {
+  <p role="status">Carregando a semana…</p>
+}
 
-<section class="cartao" aria-labelledby="responsaveis-titulo">
-  <h3 id="responsaveis-titulo">Responsáveis da semana</h3>
-  <p>{{ dados().responsaveis.join(', ') || 'Nenhum responsável definido.' }}</p>
+@if (erro()) {
+  <p class="erro" role="alert">{{ erro() }}</p>
+  @if (!semana()) {
+    <button type="button" (click)="carregar()">Tentar novamente</button>
+  }
+}
 
-  <fieldset>
-    <legend>Selecionar responsáveis</legend>
+@if (salvando()) {
+  <p role="status">Salvando…</p>
+} @else if (feedback()) {
+  <p class="feedback" role="status">{{ feedback() }}</p>
+}
 
-    @for (operador of operadoresAtivos(); track operador.id) {
-      <label class="opcao">
-        <input
-          #selecionado
-          type="checkbox"
-          [checked]="responsaveisSelecionados().includes(operador.nome)"
-          (change)="selecionarResponsavel(operador.nome, selecionado.checked)"
-        />
-        {{ operador.nome }}
-      </label>
-    } @empty {
-      <p>Nenhum operador ativo disponível.</p>
-    }
-  </fieldset>
+@if (semana(); as dados) {
+  <p>Semana de {{ dados.dataInicio | date:'dd/MM/yyyy' }} a {{ dados.dataFim | date:'dd/MM/yyyy' }}</p>
 
-  <button type="button" (click)="salvarResponsaveis()">
-    Salvar responsáveis
-  </button>
-</section>
+  <section class="cartao" aria-labelledby="responsaveis-titulo">
+    <h3 id="responsaveis-titulo">Responsáveis da semana</h3>
+    <p>{{ dados.responsaveis.join(', ') || 'Nenhum responsável definido.' }}</p>
 
-<section aria-labelledby="observacoes-titulo">
-  <h3 id="observacoes-titulo">Observações por recipiente</h3>
+    <fieldset [disabled]="salvando()">
+      <legend>Selecionar responsáveis</legend>
+      @for (nome of nomesResponsaveis(); track nome) {
+        <label class="opcao">
+          <input
+            #selecionado
+            type="checkbox"
+            [checked]="responsaveisSelecionados().includes(nome)"
+            (change)="selecionarResponsavel(nome, selecionado.checked)"
+          />
+          {{ nome }}
+        </label>
+      } @empty {
+        <p>Nenhum operador ativo disponível.</p>
+      }
+    </fieldset>
 
-  <div class="recipientes">
-    @for (recipiente of recipientes(); track recipiente.id) {
-      <article class="cartao">
-        <h4>{{ recipiente.nomeRecipiente }}</h4>
+    <button type="button" [disabled]="salvando()" (click)="salvarResponsaveis()">
+      Salvar responsáveis
+    </button>
+  </section>
 
-        @if (!recipiente.ativo) {
-          <p>Recipiente inativo</p>
-        }
+  <section aria-labelledby="observacoes-titulo">
+    <h3 id="observacoes-titulo">Observações por recipiente</h3>
+    <div class="recipientes">
+      @for (item of dados.itens; track item.aquarioTanque.id) {
+        @let tanque = item.aquarioTanque;
+        <article class="cartao">
+          <h4>{{ tanque.nomeRecipiente }}</h4>
 
-        <label [for]="'observacao-' + recipiente.id">Observação</label>
-        <textarea
-          #observacao
-          [id]="'observacao-' + recipiente.id"
-          rows="3"
-          [value]="dados().observacoes[recipiente.id] ?? ''"
-        ></textarea>
+          <label [for]="'observacao-' + tanque.id">Observação</label>
+          <textarea
+            #observacao
+            [id]="'observacao-' + tanque.id"
+            rows="3"
+            [disabled]="salvando()"
+            [value]="rascunhos()[tanque.id] ?? item.observacao ?? ''"
+            (input)="editarObservacao(tanque.id, observacao.value)"
+          ></textarea>
 
-        <button
-          type="button"
-          [attr.aria-label]="'Salvar observação de ' + recipiente.nomeRecipiente"
-          (click)="salvarObservacao(recipiente.id, recipiente.nomeRecipiente, observacao.value)"
-        >
-          Salvar observação
-        </button>
-      </article>
-    } @empty {
-      <p>Nenhum recipiente disponível para registrar observações.</p>
-    }
-  </div>
-</section>
+          <button
+            type="button"
+            [disabled]="salvando()"
+            [attr.aria-label]="'Salvar observação de ' + tanque.nomeRecipiente"
+            (click)="salvarObservacao(tanque.id, tanque.nomeRecipiente, observacao.value)"
+          >
+            Salvar observação
+          </button>
+        </article>
+      } @empty {
+        <p>Nenhum recipiente no checklist desta semana.</p>
+      }
+    </div>
+  </section>
+}

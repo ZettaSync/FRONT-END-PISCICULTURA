@@ -24,7 +24,7 @@
         class="operator-summary operator-trigger"
         type="button"
         [attr.aria-expanded]="!operator || trocandoOperador()"
-        (click)="trocandoOperador.set(!trocandoOperador()); erroOperador.set('')"
+        (click)="trocandoOperador.set(!trocandoOperador())"
       >
         <span class="operator-avatar" aria-hidden="true">
           {{ operator?.nome?.charAt(0) || '—' }}
@@ -46,8 +46,10 @@
 
         @if (erroOperador()) {
           <p role="alert">{{ erroOperador() }}</p>
+          <button class="operator-card" type="button" (click)="carregarOperadores()">Tentar novamente</button>
         }
 
+        @if (carregandoOperadores()) { <p role="status">Carregando operadores…</p> }
         <div class="operator-cards">
           @for (pessoa of operadores(); track pessoa.id) {
             @if (pessoa.ativo) {
@@ -76,6 +78,9 @@
             </a>
             <a class="operator-card atalho-pagina" routerLink="/semana/observacoes">
               Observações e responsáveis
+            </a>
+            <a class="operator-card atalho-pagina" routerLink="/semana/historico">
+              Histórico semanal
             </a>
           </div>
         </section>

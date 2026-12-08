@@ -1,108 +1,43 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
-import { OperadorService } from '../../services/operador.service';
-import { TarefaService } from '../../services/tarefa.service';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { API_URL } from '../../services/api-config';
+import { OperadorApiService } from '../../services/operador-api.service';
 import { PainelTarefas } from './painel-tarefas';
 
-describe('PainelTarefas', () => {
-  let fixture: ComponentFixture<PainelTarefas>;
-  let component: PainelTarefas;
-  let operadores: OperadorService;
-  let tarefas: TarefaService;
-  let criadorId: number;
-  let responsavelNome: string;
-
-  beforeEach(async () => {
-    localStorage.removeItem('piscicultura:operador-ativo');
-    await TestBed.configureTestingModule({ imports: [PainelTarefas] }).compileComponents();
-    operadores = TestBed.inject(OperadorService);
-    tarefas = TestBed.inject(TarefaService);
-    const existentes = await firstValueFrom(operadores.listar());
-    criadorId = existentes[0].id;
-    const responsavel = await firstValueFrom(operadores.cadastrar({ nome: 'Responsável de teste' }));
-    responsavelNome = responsavel.nome;
-    await firstValueFrom(operadores.selecionar(criadorId));
-
-    fixture = TestBed.createComponent(PainelTarefas);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
-
-  it('cria uma tarefa para outro operador com criador automático e exibe pendência', async () => {
-    component.abrirFormulario();
-    component.formulario.setValue({
-      titulo: 'Conferir bomba',
-      descricao: 'Checar fluxo do tanque',
-      dataPrevista: component.dataPainel(),
-      responsavel: responsavelNome,
+describe('Painel de tarefas com API', () => {
+  it('cria, recarrega e conclui a tarefa pela API', () => {
+    const operador = { id: 8, nome: 'Débora', ativo: true };
+    TestBed.configureTestingModule({
+      imports: [PainelTarefas],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: OperadorApiService, useValue: { operadorAtivo: signal(operador), operadores: signal([operador]) } },
+      ],
     });
-    component.salvar();
-    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const painel = TestBed.createComponent(PainelTarefas).componentInstance;
+    const data = painel.dataPainel();
+    const listagem = API_URL + '/tarefas?data=' + data;
+    http.expectOne(listagem).flush([]);
 
-    const criadas = await firstValueFrom(tarefas.listar());
-    expect(criadas.length).toBe(1);
-    expect(criadas[0]).toMatchObject({
-      titulo: 'Conferir bomba',
-      criadoPor: (await firstValueFrom(operadores.consultarSelecionado()))?.nome,
-      responsavel: responsavelNome,
-      concluida: false,
-    });
-    expect(component.painel().pendentes).toEqual(criadas);
-    expect(fixture.nativeElement.textContent).toContain('Conferir bomba');
-    expect(fixture.nativeElement.textContent).toContain('Pendentes');
-  });
+    painel.abrirFormulario();
+    painel.formulario.setValue({ titulo: 'Conferir filtro', descricao: '', dataPrevista: data, responsavel: 'Débora' });
+    painel.salvar();
+    const post = http.expectOne({ method: 'POST', url: API_URL + '/tarefas' });
+    expect(post.request.body.criadoPor).toBe('Débora');
+    const tarefa = { id: 23, ...post.request.body, concluida: false };
+    post.flush(tarefa);
+    http.expectOne(listagem).flush([tarefa]);
 
-  it('edita e exclui tarefas criadas pelo operador ativo', async () => {
-    const criada = await firstValueFrom(tarefas.criar({
-      titulo: 'Tarefa original',
-      dataPrevista: component.dataPainel(),
-      responsavel: responsavelNome,
-    }));
-    component.editarTarefa(criada);
-    component.formulario.controls.titulo.setValue('Tarefa revisada');
-    component.salvar();
-    expect((await firstValueFrom(tarefas.listar()))[0].titulo).toBe('Tarefa revisada');
-
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    component.excluirTarefa((await firstValueFrom(tarefas.listar()))[0]);
-    expect(await firstValueFrom(tarefas.listar())).toEqual([]);
-  });
-
-  it('conclui tarefa atribuída, registra operador e horário e separa concluídas', async () => {
-    const criada = await firstValueFrom(tarefas.criar({
-      titulo: 'Trocar filtro',
-      dataPrevista: component.dataPainel(),
-      responsavel: responsavelNome,
-    }));
-
-    await firstValueFrom(operadores.selecionar(
-      (await firstValueFrom(operadores.consultarPorNome(responsavelNome)))!.id,
-    ));
-    fixture.detectChanges();
-    const atualizada = (await firstValueFrom(tarefas.listar()))[0];
-    component.concluirTarefa(atualizada);
-    fixture.detectChanges();
-
-    const concluida = (await firstValueFrom(tarefas.listar()))[0];
-    expect(concluida.id).toBe(criada.id);
-    expect(concluida.concluida).toBe(true);
-    expect(concluida.concluidaPor).toBe(responsavelNome);
-    expect(concluida.horarioConclusao).toBeTruthy();
-    expect(component.painel().pendentes).toEqual([]);
-    expect(component.painel().concluidas).toEqual([concluida]);
-    expect(fixture.nativeElement.textContent).toContain('Concluídas');
-    expect(fixture.nativeElement.textContent).toContain(responsavelNome);
-  });
-
-  it('não mistura tarefas previstas em outra data no painel diário', async () => {
-    await firstValueFrom(tarefas.criar({
-      titulo: 'Tarefa de amanhã',
-      dataPrevista: '2099-01-02',
-      responsavel: responsavelNome,
-    }));
-    expect(component.painel().pendentes).toEqual([]);
-
-    component.dataPainel.set('2099-01-02');
-    expect(component.painel().pendentes.map(({ titulo }) => titulo)).toEqual(['Tarefa de amanhã']);
+    painel.concluirTarefa(tarefa);
+    const concluir = http.expectOne((req) =>
+      req.method === 'PATCH' && req.url === API_URL + '/tarefas/23/concluir',
+    );
+    expect(concluir.request.params.get('usuario')).toBe('Débora');
+    concluir.flush({ ...tarefa, concluida: true, concluidaPor: 'Débora' });
+    expect(painel.painel().concluidas[0].id).toBe(23);
+    http.verify();
   });
 });

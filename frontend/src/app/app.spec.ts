@@ -1,65 +1,51 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { App } from './app';
-import { OperadorService } from './services/operador.service';
+import { API_URL } from './services/api-config';
 
 @Component({ template: '<h2>Tarefas avulsas</h2>' })
 class PainelTeste {}
 
 describe('App', () => {
   beforeEach(async () => {
-    localStorage.removeItem('piscicultura:operador-ativo');
+    localStorage.removeItem('piscicultura:operador-ativo-api');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([{ path: 'tarefas', component: PainelTeste }])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'tarefas', component: PainelTeste }])],
     })
       .compileComponents();
   });
 
-  it('should create the app', () => {
+  function criarTela() {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should ask for an operator before showing the workspace', async () => {
-    const operatorService = TestBed.inject(OperadorService);
-    expect(await firstValueFrom(operatorService.listar())).toEqual([
-      { id: 1, nome: 'Débora', ativo: true },
-    ]);
-    expect(await firstValueFrom(operatorService.consultarSelecionado())).toBeNull();
-
-    const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne(API_URL + '/usuarios?ativo=true')
+      .flush([{ id: 8, nome: 'Débora', ativo: true }]);
     fixture.detectChanges();
+    return fixture;
+  }
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('pede seleção e restaura a escolha depois de recarregar', async () => {
+    const fixture = criarTela();
+    const tela = fixture.nativeElement as HTMLElement;
+    expect(tela.textContent).toContain('Quem está operando?');
+    tela.querySelector<HTMLButtonElement>('button.operator-card')?.click();
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Quem está operando?');
-    expect(compiled.querySelector('.operator-summary')?.textContent).toContain('Selecione um operador');
-    expect(compiled.querySelector('.week-summary strong')?.textContent).toContain('Semana');
-  });
-
-  it('should display the selected operator in the toolbar', async () => {
-    const operatorService = TestBed.inject(OperadorService);
-    const operator = await firstValueFrom(
-      operatorService.cadastrar({ nome: 'Ana' }),
-    );
-    await firstValueFrom(operatorService.selecionar(operator.id));
-
-    const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.operator-summary')?.textContent,
-    ).toContain('Ana');
+    expect(tela.querySelector('.operator-summary')?.textContent).toContain('Débora');
+    expect(localStorage.getItem('piscicultura:operador-ativo-api')).toBe('8');
   });
 
   it('should navigate to Tarefas from the bottom menu', async () => {
-    await firstValueFrom(TestBed.inject(OperadorService).selecionar(1));
-    const fixture = TestBed.createComponent(App);
+    localStorage.setItem('piscicultura:operador-ativo-api', '8');
+    const fixture = criarTela();
+    await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.operator-summary')?.textContent).toContain('Débora');
     const tarefas = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('nav button'),
     ).find((button) => button.textContent?.includes('Tarefas')) as HTMLButtonElement;
@@ -70,6 +56,7 @@ describe('App', () => {
     expect(atalhos.map((atalho) => atalho.getAttribute('href'))).toEqual([
       '/recipientes',
       '/semana/observacoes',
+      '/semana/historico',
     ]);
 
     tarefas.click();

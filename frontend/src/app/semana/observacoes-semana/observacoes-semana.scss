@@ -91,3 +91,12 @@ button {
     width: auto;
   }
 }
+.erro {
+  color: #b42318;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}

@@ -1,15 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { finalize, take } from 'rxjs';
 import { ItemChecklistSemanal } from '../../models/item-checklist-semanal.model';
 import { RegistroDia } from '../../models/registro-dia.model';
-import {
-  AcaoChecklist,
-  AtividadeChecklist,
-  ChecklistSemanalService,
-  DiaChecklist,
-} from '../../services/checklist-semanal.service';
+import type { AtividadeChecklist, DiaChecklist } from '../../services/checklist-semanal.service';
+import type { SemanaControle } from '../../models/semana-controle.model';
+import { OperacaoApiService } from '../../services/operacao-api.service';
+import { OperadorApiService } from '../../services/operador-api.service';
 
 const DIAS: { codigo: DiaChecklist; nome: string; abreviacao: string }[] = [
   { codigo: 'SEG', nome: 'Segunda-feira', abreviacao: 'SEG' },
@@ -26,15 +24,33 @@ const DIAS: { codigo: DiaChecklist; nome: string; abreviacao: string }[] = [
   styleUrl: './checklist-semanal.scss',
 })
 export class ChecklistSemanal {
-  private readonly checklistService = inject(ChecklistSemanalService);
+  private readonly api = inject(OperacaoApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly operadorAtivo = inject(OperadorApiService).operadorAtivo;
   private readonly snackBar = inject(MatSnackBar);
 
   readonly dias = DIAS;
-  readonly inicioSemana = this.calcularSegunda(new Date());
-  readonly inicioSemanaISO = this.dataLocal(this.inicioSemana);
-  readonly semana = toSignal(this.checklistService.consultarSemana(this.inicioSemanaISO), {
-    initialValue: null,
-  });
+  readonly semana = signal<SemanaControle | null>(null);
+  readonly carregando = signal(false);
+  readonly erro = signal('');
+
+  constructor() {
+    this.carregar();
+  }
+
+  carregar(): void {
+    if (this.carregando() || this.marcando()) return;
+    this.carregando.set(true);
+    this.erro.set('');
+    this.api.carregarChecklist().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.carregando.set(false)),
+    ).subscribe({
+      next: (semana) => this.semana.set(semana),
+      error: () => this.erro.set('Não foi possível consultar o checklist. Confira a conexão e tente novamente.'),
+    });
+  }
+
   readonly diaSelecionado = signal(this.diaUtilAtual());
   readonly setorSelecionado = signal('');
   readonly busca = signal('');
@@ -90,26 +106,51 @@ export class ChecklistSemanal {
     return operador && horario ? `${operador} · ${this.formatarHorario(horario)}` : '';
   }
 
-  chaveAcao(item: ItemChecklistSemanal, atividade: AtividadeChecklist): string {
-    return `${item.aquarioTanque.id}-${this.diaSelecionado()}-${atividade}`;
+  marcar(item: ItemChecklistSemanal, atividade: AtividadeChecklist): void {
+    const registro = this.registroDoDia(item);
+    if (!registro || this.estaMarcado(item, atividade)) return;
+    this.atualizarRegistro(registro.id, atividade, 'marcar', item.aquarioTanque.nomeRecipiente);
   }
 
-  marcar(item: ItemChecklistSemanal, atividade: AtividadeChecklist): void {
-    const chave = this.chaveAcao(item, atividade);
-    if (this.estaMarcado(item, atividade) || this.marcando()) return;
+  private atualizarRegistro(
+    id: number,
+    atividade: AtividadeChecklist,
+    acao: 'marcar' | 'desfazer',
+    nomeTanque: string,
+  ): void {
+    if (this.marcando() || this.carregando() || this.erro()) return;
+    const operador = this.operadorAtivo();
+    if (!operador) {
+      this.mostrarErro(new Error('Selecione um operador ativo cadastrado na API.'));
+      return;
+    }
 
-    this.marcando.set(chave);
-    this.checklistService.marcar(
-      this.inicioSemanaISO,
-      item.aquarioTanque.id,
-      this.diaSelecionado(),
-      atividade,
-    ).pipe(
-      take(1),
+    this.marcando.set(String(id));
+    this.api.atualizarRegistro(id, acao, atividade === 'limpeza' ? 'LIMPEZA' : 'TPA', operador.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
       finalize(() => this.marcando.set('')),
     ).subscribe({
-      next: (acao) => this.mostrarDesfazer(item, atividade, acao),
-      error: (erro: unknown) => this.mostrarErro(erro),
+      next: (registro) => {
+        this.semana.update((semana) => semana && {
+          ...semana,
+          itens: semana.itens.map((item) => ({
+            ...item,
+            registros: item.registros.map((dia) => dia.id === id ? registro : dia),
+          })),
+        });
+        if (acao === 'desfazer') {
+          this.snackBar.open(`Marcação desfeita por ${operador.nome}.`, 'Fechar', { duration: 2400 });
+          return;
+        }
+        const label = atividade === 'limpeza' ? 'Limpeza' : 'TPA';
+        this.snackBar.open(`${label} registrada · ${nomeTanque}`, 'Desfazer', {
+          duration: 8000, horizontalPosition: 'center', verticalPosition: 'top',
+          panelClass: ['checklist-snackbar'],
+        }).onAction().pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() =>
+          this.atualizarRegistro(id, atividade, 'desfazer', nomeTanque),
+        );
+      },
+      error: () => this.erro.set('Não foi possível confirmar a alteração. Atualize o checklist antes de tentar novamente.'),
     });
   }
 
@@ -117,27 +158,6 @@ export class ChecklistSemanal {
     const [ano, mes, dia] = data.split('-').map(Number);
     return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
       .format(new Date(ano, mes - 1, dia, 12));
-  }
-
-  private mostrarDesfazer(item: ItemChecklistSemanal, atividade: AtividadeChecklist, acao: AcaoChecklist): void {
-    const label = atividade === 'limpeza' ? 'Limpeza' : 'TPA';
-    this.snackBar.open(`${label} registrada · ${item.aquarioTanque.nomeRecipiente}`, 'Desfazer', {
-      duration: 8000,
-      horizontalPosition: 'center',
-      verticalPosition: 'top',
-      panelClass: ['checklist-snackbar'],
-    }).onAction().pipe(take(1)).subscribe(() => this.desfazer(acao));
-  }
-
-  private desfazer(acao: AcaoChecklist): void {
-    this.checklistService.desfazer(acao).pipe(take(1)).subscribe({
-      next: (evento) => this.snackBar.open(`Marcação desfeita por ${evento.operador}.`, undefined, {
-        duration: 2400,
-        horizontalPosition: 'center',
-        verticalPosition: 'top',
-      }),
-      error: (erro: unknown) => this.mostrarErro(erro),
-    });
   }
 
   private mostrarErro(erro: unknown): void {
@@ -156,17 +176,6 @@ export class ChecklistSemanal {
   private diaUtilAtual(): DiaChecklist {
     const hoje = new Date().getDay();
     return hoje >= 1 && hoje <= 5 ? DIAS[hoje - 1].codigo : 'SEG';
-  }
-
-  private calcularSegunda(data: Date): Date {
-    const diasDesdeSegunda = (data.getDay() + 6) % 7;
-    return new Date(data.getFullYear(), data.getMonth(), data.getDate() - diasDesdeSegunda, 12);
-  }
-
-  private dataLocal(data: Date): string {
-    const mes = String(data.getMonth() + 1).padStart(2, '0');
-    const dia = String(data.getDate()).padStart(2, '0');
-    return `${data.getFullYear()}-${mes}-${dia}`;
   }
 
   private formatarHorario(valor: string): string {

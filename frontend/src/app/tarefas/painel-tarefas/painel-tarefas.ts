@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { take } from 'rxjs';
+import { finalize } from 'rxjs';
 import { NovaTarefaAvulsa, TarefaAvulsa } from '../../models/tarefa-avulsa.model';
-import { OperadorService } from '../../services/operador.service';
-import { TarefaService } from '../../services/tarefa.service';
+import { OperadorApiService } from '../../services/operador-api.service';
+import { CadastrosApiService } from '../../services/cadastros-api.service';
 
 @Component({
   selector: 'app-painel-tarefas',
@@ -13,16 +13,18 @@ import { TarefaService } from '../../services/tarefa.service';
   styleUrl: './painel-tarefas.scss',
 })
 export class PainelTarefas {
-  private readonly tarefaService = inject(TarefaService);
-  private readonly operadorService = inject(OperadorService);
+  private readonly tarefaService = inject(CadastrosApiService);
+  private readonly operadorService = inject(OperadorApiService);
 
-  readonly operador = toSignal(this.operadorService.operadorAtivo$, { initialValue: null });
-  readonly operadores = toSignal(this.operadorService.listar(), { initialValue: [] });
+  private readonly destroyRef = inject(DestroyRef);
+  readonly operador = this.operadorService.operadorAtivo;
+  readonly operadores = this.operadorService.operadores;
   readonly operadoresAtivos = computed(() => this.operadores().filter((operador) => operador.ativo));
-  readonly tarefas = toSignal(this.tarefaService.listar(), { initialValue: [] });
+  readonly tarefas = signal<TarefaAvulsa[]>([]);
+  readonly ocupado = signal(false);
+  readonly precisaAtualizar = signal(false);
   readonly dataPainel = signal(this.dataLocal());
   readonly formularioAberto = signal(false);
-  readonly tarefaEditada = signal<TarefaAvulsa | null>(null);
   readonly erro = signal('');
   readonly mensagem = signal('');
 
@@ -55,14 +57,38 @@ export class PainelTarefas {
     }),
   });
 
+  constructor() {
+    this.carregar();
+  }
+
+  carregar(): void {
+    if (this.ocupado()) return;
+    this.erro.set('');
+    this.ocupado.set(true);
+    this.tarefaService.listarTarefas(this.dataPainel()).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.ocupado.set(false)),
+    ).subscribe({
+      next: (tarefas) => {
+        this.tarefas.set(tarefas);
+        this.precisaAtualizar.set(false);
+      },
+      error: () => {
+        this.precisaAtualizar.set(true);
+        this.erro.set('Não foi possível carregar as tarefas. Tente novamente.');
+      },
+    });
+  }
+
   selecionarDataPainel(event: Event): void {
     const data = (event.target as HTMLInputElement).value;
-    if (data) this.dataPainel.set(data);
+    if (!data || this.ocupado()) return;
+    this.dataPainel.set(data);
+    this.tarefas.set([]);
+    this.carregar();
   }
 
   abrirFormulario(): void {
     this.limparFeedback();
-    this.tarefaEditada.set(null);
     this.formulario.reset({
       titulo: '',
       descricao: '',
@@ -72,26 +98,8 @@ export class PainelTarefas {
     this.formularioAberto.set(true);
   }
 
-  editarTarefa(tarefa: TarefaAvulsa): void {
-    this.limparFeedback();
-    if (!this.podeEditar(tarefa)) {
-      this.erro.set('Somente quem criou a tarefa pode editá-la.');
-      return;
-    }
-
-    this.tarefaEditada.set(tarefa);
-    this.formulario.reset({
-      titulo: tarefa.titulo,
-      descricao: tarefa.descricao ?? '',
-      dataPrevista: tarefa.dataPrevista.slice(0, 10),
-      responsavel: tarefa.responsavel ?? '',
-    });
-    this.formularioAberto.set(true);
-  }
-
   fecharFormulario(): void {
     this.formularioAberto.set(false);
-    this.tarefaEditada.set(null);
     this.formulario.reset({
       titulo: '',
       descricao: '',
@@ -102,8 +110,10 @@ export class PainelTarefas {
   }
 
   salvar(): void {
+    if (this.ocupado() || this.precisaAtualizar()) return;
     this.limparFeedback();
-    if (!this.operador()) {
+    const operador = this.operador();
+    if (!operador) {
       this.erro.set('Selecione um operador ativo antes de salvar a tarefa.');
       return;
     }
@@ -124,51 +134,48 @@ export class PainelTarefas {
       responsavel,
       ...(descricao ? { descricao } : {}),
     };
-    const tarefaEditada = this.tarefaEditada();
-    const operacao = tarefaEditada
-      ? this.tarefaService.editar(tarefaEditada.id, tarefa)
-      : this.tarefaService.criar(tarefa);
-
-    operacao.pipe(take(1)).subscribe({
+    this.ocupado.set(true);
+    let recarregar = false;
+    this.tarefaService.criarTarefa(tarefa, operador.nome).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.ocupado.set(false);
+        if (recarregar) this.carregar();
+      }),
+    ).subscribe({
       next: (salva) => {
-        this.dataPainel.set(salva.dataPrevista.slice(0, 10));
         this.formularioAberto.set(false);
-        this.tarefaEditada.set(null);
-        this.mensagem.set(tarefaEditada ? 'Tarefa atualizada.' : 'Tarefa criada.');
+        this.mensagem.set('Tarefa criada.');
+        this.dataPainel.set(salva.dataPrevista.slice(0, 10));
+        this.tarefas.set([salva]);
+        recarregar = true;
       },
-      error: (erro: unknown) => this.mostrarErro(erro),
+      error: () => {
+        this.dataPainel.set(tarefa.dataPrevista);
+        this.tarefas.set([]);
+        this.falhaAoSalvar();
+      },
     });
   }
 
   concluirTarefa(tarefa: TarefaAvulsa): void {
+    const operador = this.operador();
+    if (!operador || !this.podeConcluir(tarefa) || this.ocupado() || this.precisaAtualizar()) return;
     this.limparFeedback();
-    if (!this.podeConcluir(tarefa)) {
-      this.erro.set('Você não pode concluir esta tarefa.');
-      return;
-    }
-
-    this.tarefaService.marcarComoConcluida(tarefa.id).pipe(take(1)).subscribe({
-      next: (concluida) => this.mensagem.set(`Tarefa concluída por ${concluida.concluidaPor}.`),
-      error: (erro: unknown) => this.mostrarErro(erro),
+    this.ocupado.set(true);
+    this.tarefaService.concluirTarefa(tarefa.id, operador.nome).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.ocupado.set(false)),
+    ).subscribe({
+      next: (concluida) => {
+        this.tarefas.update((lista) => lista.map((item) => item.id === concluida.id ? concluida : item));
+        this.mensagem.set('Tarefa concluída.');
+      },
+      error: () => this.falhaAoSalvar(),
     });
   }
 
-  excluirTarefa(tarefa: TarefaAvulsa): void {
-    this.limparFeedback();
-    if (!this.podeEditar(tarefa)) {
-      this.erro.set('Somente quem criou a tarefa pode excluí-la.');
-      return;
-    }
-    if (!window.confirm(`Excluir a tarefa “${tarefa.titulo}”?`)) return;
-
-    this.tarefaService.excluir(tarefa.id).pipe(take(1)).subscribe({
-      next: () => this.mensagem.set('Tarefa excluída.'),
-      error: (erro: unknown) => this.mostrarErro(erro),
-    });
-  }
-
-  podeEditar(tarefa: TarefaAvulsa): boolean {
-    return tarefa.criadoPor === this.operador()?.nome;
+  private falhaAoSalvar(): void {
+    this.precisaAtualizar.set(true);
+    this.erro.set('Não foi possível confirmar a alteração. Atualize a lista e confira se a operação foi aplicada antes de repetir.');
   }
 
   podeConcluir(tarefa: TarefaAvulsa): boolean {
@@ -191,10 +198,6 @@ export class PainelTarefas {
   private limparFeedback(): void {
     this.erro.set('');
     this.mensagem.set('');
-  }
-
-  private mostrarErro(erro: unknown): void {
-    this.erro.set(erro instanceof Error ? erro.message : 'Não foi possível realizar a operação.');
   }
 
   private dataLocal(): string {

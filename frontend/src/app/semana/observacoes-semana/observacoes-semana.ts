@@ -1,9 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ObservacoesSemanaService } from '../../services/observacoes-semana.service';
-import { OperadorService } from '../../services/operador.service';
-import { RecipientesService } from '../../services/recipientes.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import type { SemanaControle } from '../../models/semana-controle.model';
+import type { Usuario } from '../../models/usuario.model';
+import { ObservacoesSemanaApiService } from '../../services/observacoes-semana-api.service';
 
 @Component({
   selector: 'app-observacoes-semana',
@@ -12,59 +14,110 @@ import { RecipientesService } from '../../services/recipientes.service';
   styleUrl: './observacoes-semana.scss',
 })
 export class ObservacoesSemana {
-  private readonly servico = inject(ObservacoesSemanaService);
-  private readonly recipientesService = inject(RecipientesService);
-  private readonly operadorService = inject(OperadorService);
+  private readonly api = inject(ObservacoesSemanaApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly inicioSemana = this.segundaFeira();
-  readonly fimSemana = new Date(
-    this.inicioSemana.getFullYear(),
-    this.inicioSemana.getMonth(),
-    this.inicioSemana.getDate() + 4,
-    12,
-  );
-
-  private readonly chaveSemana = this.dataLocal(this.inicioSemana);
-
-  readonly dados = computed(() => this.servico.consultar(this.chaveSemana));
-  readonly responsaveisSelecionados = signal([...this.dados().responsaveis]);
+  readonly semana = signal<SemanaControle | null>(null);
+  readonly operadores = signal<Usuario[]>([]);
+  readonly carregando = signal(false);
+  readonly salvando = signal(false);
+  readonly erro = signal('');
   readonly feedback = signal('');
+  readonly responsaveisSelecionados = signal<string[]>([]);
+  readonly rascunhos = signal<Record<number, string>>({});
 
-  private readonly operadores = toSignal(this.operadorService.listar(), {
-    initialValue: [],
-  });
+  readonly nomesResponsaveis = computed(() => [
+    ...new Set([
+      ...this.operadores().filter((operador) => operador.ativo).map((operador) => operador.nome),
+      ...(this.semana()?.responsaveis ?? []),
+    ]),
+  ]);
 
-  readonly operadoresAtivos = computed(() =>
-    this.operadores().filter((operador) => operador.ativo),
-  );
+  constructor() {
+    this.carregar();
+  }
 
-  readonly recipientes = computed(() => this.recipientesService.recipientes());
+  carregar(): void {
+    if (this.carregando() || this.salvando()) return;
+    this.erro.set('');
+    this.carregando.set(true);
+    this.api.carregar().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.carregando.set(false)),
+    ).subscribe({
+      next: ({ semana, operadores }) => {
+        this.semana.set(semana);
+        this.operadores.set(operadores);
+        this.responsaveisSelecionados.set([...semana.responsaveis]);
+        this.rascunhos.set({});
+      },
+      error: () => this.erro.set('Não foi possível carregar a semana. Confira a conexão e tente novamente.'),
+    });
+  }
 
   selecionarResponsavel(nome: string, selecionado: boolean): void {
     this.responsaveisSelecionados.update((nomes) =>
-      selecionado ? [...nomes, nome] : nomes.filter((item) => item !== nome),
+      selecionado ? [...new Set([...nomes, nome])] : nomes.filter((item) => item !== nome),
     );
   }
 
+  editarObservacao(id: number, texto: string): void {
+    this.rascunhos.update((rascunhos) => ({ ...rascunhos, [id]: texto }));
+  }
+
   salvarResponsaveis(): void {
-    this.servico.salvarResponsaveis(this.chaveSemana, this.responsaveisSelecionados());
-    this.feedback.set('Responsáveis da semana atualizados.');
+    const semana = this.semana();
+    if (!semana || this.salvando()) return;
+
+    this.iniciarSalvamento();
+    this.api.salvarResponsaveis(semana.id, this.responsaveisSelecionados()).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.salvando.set(false)),
+    ).subscribe({
+      next: ({ responsaveis }) => {
+        this.semana.update((atual) => atual && { ...atual, responsaveis });
+        this.responsaveisSelecionados.set([...responsaveis]);
+        this.feedback.set('Responsáveis da semana atualizados.');
+      },
+      error: (erro: unknown) => this.mostrarErroSalvamento(erro),
+    });
   }
 
   salvarObservacao(id: number, nome: string, texto: string): void {
-    this.servico.salvarObservacao(this.chaveSemana, id, texto);
-    this.feedback.set(`Observação atualizada para ${nome}.`);
+    const semana = this.semana();
+    if (!semana || this.salvando()) return;
+
+    this.iniciarSalvamento();
+    this.api.salvarObservacao(semana.id, id, texto.trim()).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.salvando.set(false)),
+    ).subscribe({
+      next: ({ observacao }) => {
+        this.semana.update((atual) => atual && {
+          ...atual,
+          itens: atual.itens.map((item) =>
+            item.aquarioTanque.id === id ? { ...item, observacao } : item,
+          ),
+        });
+        this.editarObservacao(id, observacao ?? '');
+        this.feedback.set(`Observação atualizada para ${nome}.`);
+      },
+      error: (erro: unknown) => this.mostrarErroSalvamento(erro),
+    });
   }
 
-  private segundaFeira(): Date {
-    const hoje = new Date();
-    const diasDesdeSegunda = (hoje.getDay() + 6) % 7;
-    return new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasDesdeSegunda, 12);
+  private iniciarSalvamento(): void {
+    this.salvando.set(true);
+    this.erro.set('');
+    this.feedback.set('');
   }
 
-  private dataLocal(data: Date): string {
-    const mes = String(data.getMonth() + 1).padStart(2, '0');
-    const dia = String(data.getDate()).padStart(2, '0');
-    return `${data.getFullYear()}-${mes}-${dia}`;
+  private mostrarErroSalvamento(erro: unknown): void {
+    const detalhe = erro instanceof HttpErrorResponse && erro.status >= 400 && erro.status < 500
+      ? erro.error?.mensagem ?? erro.error?.message
+      : null;
+    this.erro.set(typeof detalhe === 'string' && detalhe
+      ? detalhe
+      : 'Não foi possível confirmar o salvamento. Seus dados continuam na tela. Confira a conexão e tente salvar novamente.');
   }
 }

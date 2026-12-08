@@ -1,5 +1,13 @@
 <h2>{{ idEdicao === null ? 'Novo recipiente' : 'Editar recipiente' }}</h2>
 
+@if (carregando()) { <p role="status">Carregando recipiente…</p> }
+@if (salvando()) { <p role="status">Salvando…</p> }
+@if (erro()) {
+  <p role="alert">{{ erro() }}</p>
+  @if (!pronto()) { <button type="button" (click)="carregar()">Tentar novamente</button> }
+}
+
+@if (pronto()) {
 <form class="formulario-recipiente" [formGroup]="formulario" (ngSubmit)="salvar()">
   <mat-form-field appearance="outline">
     <mat-label>Nome do recipiente</mat-label>
@@ -10,7 +18,7 @@
   <mat-form-field appearance="outline">
     <mat-label>Setor</mat-label>
     <mat-select formControlName="setor" required>
-      @for (setor of setoresDisponiveis; track setor) {
+      @for (setor of setoresDisponiveis(); track setor) {
         <mat-option [value]="setor">{{ setor }}</mat-option>
       }
     </mat-select>
@@ -20,12 +28,13 @@
   <mat-form-field appearance="outline">
     <mat-label>Espécies</mat-label>
     <mat-select formControlName="especies" multiple required>
-      @for (especie of especiesDisponiveis; track especie) {
+      @for (especie of especiesDisponiveis(); track especie) {
         <mat-option [value]="especie">{{ especie }}</mat-option>
       }
     </mat-select>
     <mat-error>Selecione pelo menos uma espécie.</mat-error>
   </mat-form-field>
 
-  <button type="submit">Salvar</button>
+  <button type="submit" [disabled]="salvando()">Salvar</button>
 </form>
+}

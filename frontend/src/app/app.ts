@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { OperadorService } from './services/operador.service';
+import { OperadorApiService } from './services/operador-api.service';
 
 @Component({
   selector: 'app-root',
@@ -12,11 +12,20 @@ import { OperadorService } from './services/operador.service';
   styleUrls: ['./app.scss', './operador-picker.scss'],
 })
 export class App {
-  private readonly operadorService = inject(OperadorService);
+  private readonly operadorService = inject(OperadorApiService);
   readonly activeOperator$ = this.operadorService.operadorAtivo$;
-  readonly operadores = toSignal(this.operadorService.listar(), { initialValue: [] });
+  readonly operadores = this.operadorService.operadores;
   readonly trocandoOperador = signal(false);
-  readonly erroOperador = signal('');
+  readonly erroOperador = this.operadorService.erro;
+  readonly carregandoOperadores = this.operadorService.carregando;
+
+  constructor() {
+    this.carregarOperadores();
+  }
+
+  carregarOperadores(): void {
+    this.operadorService.carregar();
+  }
   readonly currentWeek = this.getCurrentWeekLabel(new Date());
   private readonly router = inject(Router);
   readonly inicioAtivo = toSignal(
@@ -38,15 +47,10 @@ export class App {
   }
 
   selecionarOperador(id: number, botao: HTMLButtonElement): void {
-    this.erroOperador.set('');
-    this.operadorService.selecionar(id).subscribe({
-      next: () => {
-        this.trocandoOperador.set(false);
-        botao.focus();
-      },
-      error: (erro: unknown) =>
-        this.erroOperador.set(erro instanceof Error ? erro.message : 'Não foi possível selecionar o operador.'),
-    });
+    if (this.operadorService.selecionar(id)) {
+      this.trocandoOperador.set(false);
+      botao.focus();
+    }
   }
 
   private getCurrentWeekLabel(today: Date): string {

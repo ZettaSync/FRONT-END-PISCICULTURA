@@ -1,64 +1,91 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
-import { OperadorService } from '../../services/operador.service';
-import { RecipientesService } from '../../services/recipientes.service';
-import { ObservacoesSemanaService } from '../../services/observacoes-semana.service';
+import type { SemanaControle } from '../../models/semana-controle.model';
 import { ObservacoesSemana } from './observacoes-semana';
 
-describe('ObservacoesSemana', () => {
+const url = 'https://back-end-piscicultura.onrender.com';
+const semana: SemanaControle = {
+  id: 12,
+  dataInicio: '2026-12-07',
+  dataFim: '2026-12-11',
+  responsaveis: [],
+  itens: [{
+    aquarioTanque: { id: 4, nomeRecipiente: 'Tanque 01', setor: 'Engorda', especies: [], ativo: true },
+    observacao: '',
+    responsaveis: [],
+    registros: [],
+  }],
+};
+
+describe('ObservacoesSemana com API', () => {
   let fixture: ComponentFixture<ObservacoesSemana>;
-  let component: ObservacoesSemana;
-  let servico: ObservacoesSemanaService;
-  let recipientes: RecipientesService;
+  let http: HttpTestingController;
 
-  beforeEach(async () => {
-    localStorage.removeItem('piscicultura:recipientes');
-    localStorage.removeItem('piscicultura:operador-ativo');
-    await TestBed.configureTestingModule({ imports: [ObservacoesSemana] }).compileComponents();
-    servico = TestBed.inject(ObservacoesSemanaService);
-    recipientes = TestBed.inject(RecipientesService);
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ObservacoesSemana],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ObservacoesSemana);
-    component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('lista os operadores cadastrados e salva os responsáveis da semana vigente', async () => {
-    const operadores = await firstValueFrom(TestBed.inject(OperadorService).listar());
-    expect(operadores.length).toBeGreaterThan(0);
-    component.selecionarResponsavel(operadores[0].nome, true);
+  afterEach(() => http.verify());
 
-    component.salvarResponsaveis();
+  function usuarios() {
+    http.expectOne(url + '/usuarios?ativo=true').flush([
+      { id: 1, nome: 'Débora', ativo: true },
+    ]);
+  }
+
+  function carregarSemana() {
+    http.expectOne({ url: url + '/semanas/atual', method: 'GET' }).flush(semana);
+    usuarios();
     fixture.detectChanges();
-    const chaveSemana = dataLocal(component.inicioSemana);
-    expect(servico.consultar(chaveSemana).responsaveis).toEqual([operadores[0].nome]);
-    expect(fixture.nativeElement.textContent).toContain('Responsáveis da semana atualizados.');
+  }
+
+  it('carrega a semana da API e grava os responsáveis pelo nome', () => {
+    carregarSemana();
+    fixture.componentInstance.selecionarResponsavel('Débora', true);
+    fixture.componentInstance.salvarResponsaveis();
+
+    const requisicao = http.expectOne({ url: url + '/semanas/12/responsaveis', method: 'PUT' });
+    expect(requisicao.request.body).toEqual({ responsaveis: ['Débora'] });
+    requisicao.flush({ ...semana, responsaveis: ['Débora'] });
+    expect(fixture.componentInstance.semana()?.responsaveis).toEqual(['Débora']);
   });
 
-  it('salva e atualiza as observações sem substituir as de outro recipiente', () => {
-    const primeiro = component.recipientes()[0];
-    recipientes.cadastrar('Recipiente de teste', 'Setor de teste', []);
-    fixture.detectChanges();
-    const segundo = component.recipientes().find(({ id }) => id !== primeiro.id)!;
+  it('preserva a observação em caso de falha e permite salvar novamente', () => {
+    carregarSemana();
+    const componente = fixture.componentInstance;
+    const rota = url + '/semanas/12/itens/4/observacao';
+    componente.editarObservacao(4, 'Água turva');
+    componente.salvarObservacao(4, 'Tanque 01', 'Água turva');
+    http.expectOne({ url: rota, method: 'PATCH' }).flush(null, {
+      status: 503, statusText: 'Indisponível',
+    });
+    expect(componente.rascunhos()[4]).toBe('Água turva');
+    expect(componente.erro()).toContain('Seus dados continuam na tela');
 
-    component.salvarObservacao(primeiro.id, primeiro.nomeRecipiente, 'Acompanhar temperatura');
-    component.salvarObservacao(segundo.id, segundo.nomeRecipiente, 'Verificar nível de água');
-    fixture.detectChanges();
+    componente.salvarObservacao(4, 'Tanque 01', componente.rascunhos()[4]);
+    const requisicao = http.expectOne({ url: rota, method: 'PATCH' });
+    expect(requisicao.request.body).toEqual({ observacao: 'Água turva' });
+    requisicao.flush({ ...semana.itens[0], observacao: 'Água turva' });
+    expect(componente.semana()?.itens[0].observacao).toBe('Água turva');
+  });
 
-    const observacoes = servico.consultar(dataLocal(component.inicioSemana)).observacoes;
-    const tela = fixture.nativeElement as HTMLElement;
-    expect(observacoes[primeiro.id]).toBe('Acompanhar temperatura');
-    expect(observacoes[segundo.id]).toBe('Verificar nível de água');
-    expect(
-      tela.querySelector<HTMLTextAreaElement>(`#observacao-${primeiro.id}`)?.value,
-    ).toBe('Acompanhar temperatura');
-    expect(
-      tela.querySelector<HTMLTextAreaElement>(`#observacao-${segundo.id}`)?.value,
-    ).toBe('Verificar nível de água');
+  it('permite repetir a consulta após erro de carregamento', () => {
+    usuarios();
+    http.expectOne(url + '/semanas/atual').flush(null, {
+      status: 503, statusText: 'Indisponível',
+    });
+
+    expect(fixture.componentInstance.erro()).toContain('Não foi possível carregar');
+    fixture.componentInstance.carregar();
+    carregarSemana();
+    expect(fixture.componentInstance.semana()?.id).toBe(12);
+    expect(fixture.componentInstance.erro()).toBe('');
   });
 });
-
-function dataLocal(data: Date): string {
-  const mes = String(data.getMonth() + 1).padStart(2, '0');
-  const dia = String(data.getDate()).padStart(2, '0');
-  return `${data.getFullYear()}-${mes}-${dia}`;
-}

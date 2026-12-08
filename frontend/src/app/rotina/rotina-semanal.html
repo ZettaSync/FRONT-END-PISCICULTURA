@@ -8,6 +8,13 @@
   @if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
   @if (erro()) { <p class="feedback error" role="alert">{{ erro() }}</p> }
 
+  @if (carregando()) {
+    <p role="status">Carregando rotina…</p>
+  } @else if (erro() && !rotinas().length) {
+    <button type="button" class="button secondary" (click)="carregar()">Tentar novamente</button>
+  }
+  @if (salvando()) { <p role="status">Salvando…</p> }
+
   <div class="routine-list">
     @for (dia of dias(); track dia.id) {
       <article class="day-card" [class.inactive]="!dia.ativo">
@@ -21,7 +28,7 @@
           </span>
         </header>
 
-        <fieldset class="activity-editor">
+        <fieldset class="activity-editor" [disabled]="salvando()">
           <legend>Atividades e metas operacionais</legend>
           @for (atividade of atividadesDoDia(dia.id); track $index; let indice = $index) {
             <div class="activity-row">
@@ -59,18 +66,17 @@
               type="checkbox"
               [checked]="dia.ativo"
               [attr.aria-label]="'Rotina de ' + nomesDosDias[dia.diaSemana] + ' ativa'"
-              (change)="alternarAtivo(dia, status.checked)"
+              [disabled]="salvando()"
+              (change)="alternarAtivo(dia, status)"
               #status
             />
             <span>Rotina ativa</span>
           </label>
-          <button type="button" class="button primary" (click)="salvar(dia)">
+          <button type="button" class="button primary" [disabled]="salvando()" (click)="salvar(dia)">
             Salvar alterações
           </button>
         </footer>
       </article>
-    } @empty {
-      <p class="empty-note">A rotina semanal não está disponível.</p>
     }
   </div>
 </section>

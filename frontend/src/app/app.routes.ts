@@ -41,4 +41,8 @@ export const routes: Routes = [
     import('./semana/observacoes-semana/observacoes-semana')
       .then((m) => m.ObservacoesSemana),
 },
+  {
+    path: 'semana/historico',
+    loadComponent: () => import('./semana/historico-semanal').then((m) => m.HistoricoSemanal),
+  },
 ];

@@ -6,6 +6,12 @@
   Novo recipiente
 </a>
 
+@if (ocupado()) { <p role="status">Consultando a API…</p> }
+@if (erro()) {
+  <p role="alert">{{ erro() }}</p>
+  <button class="botao-status botao-ativar" type="button" (click)="carregar()">Atualizar lista</button>
+}
+
 <div class="lista-recipientes">
   @for (recipiente of recipientes(); track recipiente.id) {
     <article class="recipiente">
@@ -37,27 +43,13 @@
         class="botao-status"
         [class.botao-ativar]="!recipiente.ativo"
         [class.botao-desativar]="recipiente.ativo"
-        (click)="alternarStatus(recipiente.id)"
+        [disabled]="ocupado() || !!erro()"
+        (click)="alternarStatus(recipiente)"
       >
         {{ recipiente.ativo ? 'Desativar' : 'Ativar' }}
       </button>
 
-      <details>
-        <summary>Histórico</summary>
 
-        <ul>
-          @for (evento of recipiente.historico ?? []; track $index) {
-            <li>
-              <time [attr.datetime]="evento.data">
-                {{ evento.data | date:'dd/MM/yyyy HH:mm' }}
-              </time>
-              — {{ evento.descricao }}
-            </li>
-          } @empty {
-            <li>Nenhuma alteração registrada.</li>
-          }
-        </ul>
-      </details>
     </article>
   }
 </div>

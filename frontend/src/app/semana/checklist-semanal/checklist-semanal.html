@@ -42,7 +42,12 @@
     </label>
   </section>
 
-  @if (!semana()) {
+  @if (marcando()) { <p class="list-status" role="status">Atualizando marcação…</p> }
+
+  @if (erro()) {
+    <p class="list-status" role="alert">{{ erro() }}</p>
+    <button type="button" class="weekday-option" (click)="carregar()">Atualizar checklist</button>
+  } @else if (carregando() || !semana()) {
     <p class="list-status" role="status">Carregando checklist…</p>
   } @else if (semana()!.itens.length === 0) {
     <section class="empty-state" role="status">
@@ -96,7 +101,7 @@
               <button
                 type="button"
                 class="activity-button"
-                [disabled]="estaMarcado(item, 'limpeza') || marcando() === chaveAcao(item, 'limpeza') || !!marcando()"
+                [disabled]="estaMarcado(item, 'limpeza') || !!marcando()"
                 [attr.aria-label]="estaMarcado(item, 'limpeza') ? 'Limpeza concluída' : 'Marcar limpeza de ' + item.aquarioTanque.nomeRecipiente"
                 [attr.aria-pressed]="estaMarcado(item, 'limpeza')"
                 (click)="marcar(item, 'limpeza')"
@@ -114,7 +119,7 @@
               <button
                 type="button"
                 class="activity-button"
-                [disabled]="estaMarcado(item, 'tpa') || marcando() === chaveAcao(item, 'tpa') || !!marcando()"
+                [disabled]="estaMarcado(item, 'tpa') || !!marcando()"
                 [attr.aria-label]="estaMarcado(item, 'tpa') ? 'TPA concluída' : 'Marcar TPA de ' + item.aquarioTanque.nomeRecipiente"
                 [attr.aria-pressed]="estaMarcado(item, 'tpa')"
                 (click)="marcar(item, 'tpa')"

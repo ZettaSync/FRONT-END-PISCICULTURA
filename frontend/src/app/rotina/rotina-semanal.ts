@@ -1,8 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { take } from 'rxjs';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { RotinaDia } from '../models/rotina-dia.model';
-import { RotinaService } from '../services/rotina.service';
+import { OperacaoApiService } from '../services/operacao-api.service';
 
 const NOMES_DOS_DIAS: Record<RotinaDia['diaSemana'], string> = {
   SEG: 'Segunda-feira',
@@ -26,17 +26,43 @@ export const AREAS_DA_ROTINA: Record<RotinaDia['diaSemana'], string> = {
   styleUrl: './rotina-semanal.scss',
 })
 export class RotinaSemanal {
-  private readonly rotinaService = inject(RotinaService);
+  private readonly api = inject(OperacaoApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly rotinas = toSignal(this.rotinaService.listar(), { initialValue: [] });
-  readonly dias = computed(() => [...this.rotinas()].sort((a, b) => a.id - b.id));
+  readonly rotinas = signal<RotinaDia[]>([]);
+  readonly dias = computed(() => [...this.rotinas()].sort(
+    (a, b) => Object.keys(NOMES_DOS_DIAS).indexOf(a.diaSemana) -
+      Object.keys(NOMES_DOS_DIAS).indexOf(b.diaSemana),
+  ));
   readonly nomesDosDias = NOMES_DOS_DIAS;
   readonly areas = AREAS_DA_ROTINA;
-  readonly atividadesEditadas = signal<Record<number, string[]>>(
-    Object.fromEntries(this.rotinaService.consultar().map((rotina) => [rotina.id, [...rotina.atividades]])),
-  );
+  readonly atividadesEditadas = signal<Record<number, string[]>>({});
   readonly feedback = signal('');
   readonly erro = signal('');
+  readonly carregando = signal(false);
+  readonly salvando = signal(false);
+
+  constructor() {
+    this.carregar();
+  }
+
+  carregar(): void {
+    if (this.carregando() || this.salvando()) return;
+    this.erro.set('');
+    this.carregando.set(true);
+    this.api.listarRotina().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.carregando.set(false)),
+    ).subscribe({
+      next: (rotinas) => {
+        this.rotinas.set(rotinas);
+        this.atividadesEditadas.set(Object.fromEntries(
+          rotinas.map((dia) => [dia.id, [...dia.atividades]]),
+        ));
+      },
+      error: () => this.erro.set('Não foi possível carregar a rotina. Confira a conexão e tente novamente.'),
+    });
+  }
 
   atividadesDoDia(id: number): string[] {
     return this.atividadesEditadas()[id] ?? [];
@@ -60,28 +86,32 @@ export class RotinaSemanal {
   }
 
   salvar(dia: RotinaDia): void {
-    this.erro.set('');
     const atividades = this.atividadesDoDia(dia.id).map((atividade) => atividade.trim()).filter(Boolean);
-    this.rotinaService.salvar(dia.id, { atividades, ativo: dia.ativo }).pipe(take(1)).subscribe({
-      next: () => {
-        this.atividadesEditadas.update((rascunhos) => ({ ...rascunhos, [dia.id]: [...atividades] }));
-        this.feedback.set(`Rotina de ${this.nomesDosDias[dia.diaSemana]} salva.`);
-      },
-      error: (falha: unknown) => this.erro.set(
-        falha instanceof Error ? falha.message : 'Não foi possível salvar a rotina.',
-      ),
-    });
+    this.enviar({ ...dia, atividades }, true);
   }
 
-  alternarAtivo(dia: RotinaDia, ativo: boolean): void {
-    this.erro.set('');
-    this.rotinaService.salvar(dia.id, { atividades: dia.atividades, ativo }).pipe(take(1)).subscribe({
-      next: () => this.feedback.set(
-        `Rotina de ${this.nomesDosDias[dia.diaSemana]} ${ativo ? 'ativada' : 'desativada'}.`,
-      ),
-      error: (falha: unknown) => this.erro.set(
-        falha instanceof Error ? falha.message : 'Não foi possível alterar o status da rotina.',
-      ),
+  alternarAtivo(dia: RotinaDia, campo: HTMLInputElement): void {
+    const ativo = campo.checked;
+    campo.checked = dia.ativo;
+    this.enviar({ ...dia, ativo }, false);
+  }
+
+  private enviar(dia: RotinaDia, substituirRascunho: boolean): void {
+    if (this.salvando() || this.carregando()) return;
+    this.limparFeedback();
+    this.salvando.set(true);
+    this.api.salvarRotina(dia).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.salvando.set(false)),
+    ).subscribe({
+      next: (atualizado) => {
+        this.rotinas.update((dias) => dias.map((item) => item.id === dia.id ? atualizado : item));
+        if (substituirRascunho) {
+          this.atividadesEditadas.update((rascunhos) => ({ ...rascunhos, [dia.id]: [...atualizado.atividades] }));
+        }
+        this.feedback.set(`Rotina de ${this.nomesDosDias[dia.diaSemana]} salva.`);
+      },
+      error: () => this.erro.set('Não foi possível confirmar a alteração. O rascunho continua na tela. Tente novamente.'),
     });
   }
 
