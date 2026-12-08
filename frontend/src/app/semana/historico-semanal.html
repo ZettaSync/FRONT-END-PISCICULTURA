@@ -1,0 +1,88 @@
+<section class="history-page" aria-labelledby="history-title">
+  <header class="history-heading">
+    <p class="eyebrow">CONSULTA · SOMENTE LEITURA</p>
+    <h1 id="history-title">Histórico semanal</h1>
+    <p>Consulte as atividades e observações de semanas já encerradas.</p>
+  </header>
+
+  @if (carregando()) {
+    <p class="state-message" role="status">Carregando semanas anteriores…</p>
+  }
+  @if (erro()) {
+    <p class="state-message error" role="alert">{{ erro() }}</p>
+    <button class="retry-button" type="button" [disabled]="carregando()" (click)="carregar()">
+      Tentar novamente
+    </button>
+  }
+
+  @if (!carregando() && !erro() && semanas().length === 0) {
+    <p class="state-message empty" role="status">Não há semanas encerradas disponíveis para consulta.</p>
+  }
+
+  @if (semanaSelecionada(); as semana) {
+    <section class="week-selector" aria-label="Selecionar semana encerrada">
+      <label for="history-week">Semana consultada</label>
+      <select id="history-week" [value]="semana.id" (change)="selecionarSemana($event)">
+        @for (opcao of semanas(); track opcao.id) {
+          <option [value]="opcao.id">
+            Semana de {{ formatarData(opcao.dataInicio) }} a {{ formatarData(opcao.dataFim) }}
+          </option>
+        }
+      </select>
+      <p class="week-range">
+        Período: <strong>{{ formatarData(semana.dataInicio) }} a {{ formatarData(semana.dataFim) }}</strong>
+      </p>
+      <p class="week-operators">Responsáveis da semana: {{ semana.responsaveis.join(', ') || 'Nenhum informado' }}</p>
+    </section>
+
+    <section class="days-list" aria-label="Registros por dia">
+      @for (dia of diasDaSemana(); track dia.codigo) {
+        <article class="day-card" [class.with-records]="dia.registros.length > 0">
+          <header class="day-heading">
+            <h2>{{ dia.nome }}</h2>
+            <span class="day-count">{{ dia.registros.length }} {{ dia.registros.length === 1 ? 'recipiente' : 'recipientes' }}</span>
+          </header>
+
+          @if (dia.registros.length === 0) {
+            <p class="no-records">Sem registros para este dia.</p>
+          } @else {
+            <div class="daily-items">
+              @for (entrada of dia.registros; track entrada.registro.id) {
+                <section class="container-card" [attr.aria-label]="entrada.item.aquarioTanque.nomeRecipiente">
+                  <h3>{{ entrada.item.aquarioTanque.nomeRecipiente }}</h3>
+                  <p class="sector">{{ entrada.item.aquarioTanque.setor }}</p>
+                  <div class="activity-list">
+                    @for (atividade of atividades; track atividade) {
+                      <div class="activity-row" [class.done]="statusAtividade(entrada.registro, atividade)">
+                        <span class="activity-name">{{ atividade === 'limpeza' ? 'L · Limpeza' : 'TPA · Troca parcial' }}</span>
+                        <strong>{{ statusAtividade(entrada.registro, atividade) ? 'Realizada' : 'Não realizada' }}</strong>
+                        @if (statusAtividade(entrada.registro, atividade)) {
+                          <span>Por {{ operadorAtividade(entrada.registro, atividade) || 'Operador não informado' }}</span>
+                          @if (horarioAtividade(entrada.registro, atividade); as horario) {
+                            <time>{{ horario }}</time>
+                          }
+                        }
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="observations-section" aria-labelledby="observations-title">
+      <h2 id="observations-title">Observações da semana</h2>
+      @for (item of semana.itens; track item.aquarioTanque.id) {
+        <article class="observation-card">
+          <h3>{{ item.aquarioTanque.nomeRecipiente }}</h3>
+          <p>{{ item.observacao?.trim() || 'Nenhuma observação registrada nesta semana.' }}</p>
+        </article>
+      } @empty {
+        <p class="no-records">Nenhum recipiente registrado nesta semana.</p>
+      }
+    </section>
+  }
+</section>

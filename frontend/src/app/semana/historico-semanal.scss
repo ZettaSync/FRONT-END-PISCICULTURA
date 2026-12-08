@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  color: #17302d;
+}
+
+.history-page {
+  width: 100%;
+  max-width: 62rem;
+  margin-inline: auto;
+}
+
+.history-heading {
+  margin-bottom: 1.25rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #075e55;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+h1, h2, h3, p { overflow-wrap: anywhere; }
+
+.history-heading h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  line-height: 1.15;
+}
+
+.history-heading > p:last-child,
+.week-range,
+.week-operators,
+.sector {
+  color: #526561;
+}
+
+.week-selector,
+.day-card,
+.container-card,
+.observation-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d1dfdb;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.week-selector { margin-bottom: 1rem; }
+
+.week-selector label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.week-selector select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #9eafaa;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #17302d;
+  font: inherit;
+}
+
+.week-range, .week-operators { margin: 0.7rem 0 0; font-size: 0.88rem; }
+
+.days-list,
+.daily-items,
+.activity-list,
+.observations-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.day-card { background: #f8fbf9; }
+.day-card.with-records { border-color: #a7c6be; }
+
+.day-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.day-heading h2,
+.observations-section h2 { margin: 0; font-size: 1.1rem; }
+
+.day-count {
+  padding: 0.25rem 0.55rem;
+  border-radius: 2rem;
+  background: #e5f1ed;
+  color: #174d43;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.daily-items { margin-top: 0.75rem; }
+.container-card h3, .observation-card h3 { margin: 0; font-size: 0.98rem; }
+.sector { margin: 0.25rem 0 0.65rem; font-size: 0.78rem; }
+
+.activity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  padding: 0.65rem;
+  border-radius: 0.7rem;
+  background: #f2f3f1;
+  font-size: 0.8rem;
+}
+
+.activity-row.done { background: #e8f5ed; color: #175a37; }
+.activity-name { font-weight: 700; }
+.activity-row > span:not(.activity-name), .activity-row time { grid-column: 1 / -1; color: #526561; }
+.activity-row.done strong { color: #175a37; }
+
+.no-records,
+.state-message,
+.observation-card p {
+  margin: 0;
+  padding: 0.75rem;
+  color: #526561;
+  line-height: 1.45;
+}
+
+.state-message {
+  margin-bottom: 0.8rem;
+  border-radius: 0.75rem;
+  background: #f4f7f5;
+}
+
+.state-message.error { background: #fff0ee; color: #8e3129; }
+.state-message.empty { border: 1px dashed #aabdb8; }
+
+.retry-button {
+  min-height: 48px;
+  padding: 0.65rem 1rem;
+  border: 1px solid #075e55;
+  border-radius: 0.75rem;
+  background: #075e55;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+}
+
+.observations-section { margin-top: 1.25rem; }
+.observation-card p { padding-inline: 0; }
+
+@media (min-width: 700px) {
+  .daily-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .activity-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
