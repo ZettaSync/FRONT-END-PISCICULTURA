@@ -40,3 +40,15 @@
   outline: 2px solid #075950;
   outline-offset: 3px;
 }
+
+.atalho-pagina {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.nav-pendente {
+  display: block;
+  font-size: 0.625rem;
+}

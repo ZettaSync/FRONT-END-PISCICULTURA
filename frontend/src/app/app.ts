@@ -1,12 +1,13 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { OperadorService } from './services/operador.service';
 
 @Component({
   selector: 'app-root',
-  imports: [AsyncPipe, RouterOutlet],
+  imports: [AsyncPipe, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrls: ['./app.scss', './operador-picker.scss'],
 })
@@ -17,31 +18,24 @@ export class App {
   readonly trocandoOperador = signal(false);
   readonly erroOperador = signal('');
   readonly currentWeek = this.getCurrentWeekLabel(new Date());
-  readonly navigationItems = [
-    {
-      id: 'home',
-      label: 'Início',
-      description: 'Visão geral da operação do laboratório.',
-    },
-    {
-      id: 'checklist',
-      label: 'Checklist',
-      description: 'Acesse o checklist semanal de limpeza e TPA.',
-    },
-    {
-      id: 'tasks',
-      label: 'Tarefas',
-      description: 'Acesse as tarefas e pendências do dia.',
-    },
-    {
-      id: 'routine',
-      label: 'Rotina',
-      description: 'Acesse o quadro de rotinas semanais.',
-    },
-  ] as const;
-  readonly activeSection = signal<(typeof this.navigationItems)[number]>(
-    this.navigationItems[0],
+  private readonly router = inject(Router);
+  readonly inicioAtivo = toSignal(
+    this.router.events.pipe(
+      filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
+      map((evento) => this.ePaginaInicial(evento.urlAfterRedirects)),
+    ),
+    { initialValue: this.ePaginaInicial(this.router.url) },
   );
+  readonly navigationItems = [
+    { id: 'home', label: 'Início', rota: '/' },
+    { id: 'checklist', label: 'Checklist', rota: null },
+    { id: 'tasks', label: 'Tarefas', rota: '/tarefas' },
+    { id: 'routine', label: 'Rotina', rota: null },
+  ] as const;
+
+  private ePaginaInicial(url: string): boolean {
+    return !this.router.parseUrl(url).root.children['primary']?.segments.length;
+  }
 
   selecionarOperador(id: number, botao: HTMLButtonElement): void {
     this.erroOperador.set('');

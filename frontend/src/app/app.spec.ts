@@ -1,15 +1,19 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { App } from './app';
 import { OperadorService } from './services/operador.service';
+
+@Component({ template: '<h2>Tarefas avulsas</h2>' })
+class PainelTeste {}
 
 describe('App', () => {
   beforeEach(async () => {
     localStorage.removeItem('piscicultura:operador-ativo');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: 'tarefas', component: PainelTeste }])],
     })
       .compileComponents();
   });
@@ -52,18 +56,37 @@ describe('App', () => {
     ).toContain('Ana');
   });
 
-  it('should update the selected bottom navigation item', async () => {
+  it('should navigate to Tarefas from the bottom menu', async () => {
     await firstValueFrom(TestBed.inject(OperadorService).selecionar(1));
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const checklistButton = Array.from(
+    const tarefas = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('nav button'),
-    ).find((button) => button.textContent?.includes('Checklist')) as HTMLButtonElement;
+    ).find((button) => button.textContent?.includes('Tarefas')) as HTMLButtonElement;
 
-    checklistButton.click();
+    const atalhos = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.atalho-pagina'),
+    );
+    expect(atalhos.map((atalho) => atalho.getAttribute('href'))).toEqual([
+      '/recipientes',
+      '/semana/observacoes',
+    ]);
+
+    tarefas.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(checklistButton.getAttribute('aria-current')).toBe('page');
-    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Checklist');
+    expect(TestBed.inject(Router).url).toBe('/tarefas');
+    expect(tarefas.getAttribute('aria-current')).toBe('page');
+    expect(fixture.nativeElement.querySelector('h2')?.textContent).toContain('Tarefas avulsas');
+
+    const inicio = fixture.nativeElement.querySelector('nav button') as HTMLButtonElement;
+    inicio.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(inicio.getAttribute('aria-current')).toBe('page');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Início');
   });
 });

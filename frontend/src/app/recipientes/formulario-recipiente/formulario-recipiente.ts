@@ -5,6 +5,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RecipientesService } from '../../services/recipientes.service';
+import { mockData } from '../../mock-data';
 
 @Component({
   imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
@@ -18,8 +19,8 @@ export class FormularioRecipiente {
   private readonly rota = inject(ActivatedRoute);
 
   readonly idEdicao = this.rota.snapshot.paramMap.get('id');
-  readonly setoresDisponiveis = ['Engorda', 'Reprodução', 'Ornamentais'];
-  readonly especiesDisponiveis = ['Tilápia', 'Guppy', 'Molinésia'];
+  readonly setoresDisponiveis = mockData.setores;
+  readonly especiesDisponiveis = mockData.especies;
 
   readonly formulario = new FormGroup({
     nomeRecipiente: new FormControl('', {

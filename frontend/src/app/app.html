@@ -64,11 +64,22 @@
         </div>
       </section>
     } @else {
-      <section class="workspace-heading" aria-labelledby="section-title">
-        <p class="eyebrow">GESTÃO OPERACIONAL</p>
-        <h1 id="section-title">{{ activeSection().label }}</h1>
-        <p>{{ activeSection().description }}</p>
-      </section>
+      @if (inicioAtivo()) {
+        <section class="workspace-heading" aria-labelledby="section-title">
+          <p class="eyebrow">GESTÃO OPERACIONAL</p>
+          <h1 id="section-title">Início</h1>
+          <p>Visão geral da operação do laboratório.</p>
+
+          <div class="operator-cards">
+            <a class="operator-card atalho-pagina" routerLink="/recipientes">
+              Aquários e tanques
+            </a>
+            <a class="operator-card atalho-pagina" routerLink="/semana/observacoes">
+              Observações e responsáveis
+            </a>
+          </div>
+        </section>
+      }
 
       <router-outlet />
     }
@@ -79,10 +90,12 @@
       @for (item of navigationItems; track item.id) {
         <button
           class="navigation-item"
-          [class.is-active]="activeSection() === item"
-          [attr.aria-current]="activeSection() === item ? 'page' : null"
+          [routerLink]="item.rota"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
+          ariaCurrentWhenActive="page"
+          [disabled]="item.rota === null"
           type="button"
-          (click)="activeSection.set(item)"
         >
           <svg class="navigation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             @switch (item.id) {
@@ -100,7 +113,12 @@
               }
             }
           </svg>
-          <span>{{ item.label }}</span>
+          <span>
+            {{ item.label }}
+            @if (!item.rota) {
+              <small class="nav-pendente">Em breve</small>
+            }
+          </span>
         </button>
       }
     </div>
