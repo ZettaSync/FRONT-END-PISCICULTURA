@@ -1,0 +1,76 @@
+<section class="routine-page" aria-labelledby="routine-title">
+  <header class="page-heading">
+    <p class="eyebrow">PLANEJAMENTO OPERACIONAL</p>
+    <h1 id="routine-title">Rotina semanal</h1>
+    <p>Edite as atividades e metas previstas para cada dia útil.</p>
+  </header>
+
+  @if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
+  @if (erro()) { <p class="feedback error" role="alert">{{ erro() }}</p> }
+
+  <div class="routine-list">
+    @for (dia of dias(); track dia.id) {
+      <article class="day-card" [class.inactive]="!dia.ativo">
+        <header class="day-heading">
+          <div>
+            <p class="day-label">{{ nomesDosDias[dia.diaSemana] }}</p>
+            <h2>{{ areas[dia.diaSemana] }}</h2>
+          </div>
+          <span class="status" [class.status-off]="!dia.ativo">
+            {{ dia.ativo ? 'Ativa' : 'Inativa' }}
+          </span>
+        </header>
+
+        <fieldset class="activity-editor">
+          <legend>Atividades e metas operacionais</legend>
+          @for (atividade of atividadesDoDia(dia.id); track $index; let indice = $index) {
+            <div class="activity-row">
+              <label class="sr-only" [for]="'atividade-' + dia.id + '-' + indice">
+                Atividade ou meta {{ indice + 1 }} de {{ nomesDosDias[dia.diaSemana] }}
+              </label>
+              <input
+                [id]="'atividade-' + dia.id + '-' + indice"
+                type="text"
+                maxlength="240"
+                [value]="atividade"
+                (input)="atualizarAtividade(dia.id, indice, campo.value)"
+                #campo
+              />
+              <button
+                type="button"
+                class="icon-button remove-button"
+                [attr.aria-label]="'Remover atividade ' + (indice + 1) + ' de ' + nomesDosDias[dia.diaSemana]"
+                (click)="removerAtividade(dia.id, indice)"
+              >
+                Remover
+              </button>
+            </div>
+          } @empty {
+            <p class="empty-note">Nenhuma atividade adicionada para este dia.</p>
+          }
+          <button type="button" class="button secondary add-button" (click)="adicionarAtividade(dia.id)">
+            + Adicionar atividade ou meta
+          </button>
+        </fieldset>
+
+        <footer class="day-actions">
+          <label class="toggle-control">
+            <input
+              type="checkbox"
+              [checked]="dia.ativo"
+              [attr.aria-label]="'Rotina de ' + nomesDosDias[dia.diaSemana] + ' ativa'"
+              (change)="alternarAtivo(dia, status.checked)"
+              #status
+            />
+            <span>Rotina ativa</span>
+          </label>
+          <button type="button" class="button primary" (click)="salvar(dia)">
+            Salvar alterações
+          </button>
+        </footer>
+      </article>
+    } @empty {
+      <p class="empty-note">A rotina semanal não está disponível.</p>
+    }
+  </div>
+</section>

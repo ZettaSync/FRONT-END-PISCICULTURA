@@ -30,7 +30,7 @@ export class App {
     { id: 'home', label: 'Início', rota: '/' },
     { id: 'checklist', label: 'Checklist', rota: '/checklist' },
     { id: 'tasks', label: 'Tarefas', rota: '/tarefas' },
-    { id: 'routine', label: 'Rotina', rota: null },
+    { id: 'routine', label: 'Rotina', rota: '/rotina' },
   ] as const;
 
   private ePaginaInicial(url: string): boolean {

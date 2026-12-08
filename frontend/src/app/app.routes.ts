@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: 'rotina',
+    loadComponent: () =>
+      import('./rotina/rotina-semanal').then((m) => m.RotinaSemanal),
+  },
+  {
     path: 'checklist',
     loadComponent: () =>
       import('./semana/checklist-semanal/checklist-semanal')
