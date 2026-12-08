@@ -1,13 +1,12 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
+import { finalize, forkJoin, of } from 'rxjs';
 import { CadastrosApiService } from '../../services/cadastros-api.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
-import { mockData } from '../../mock-data';
 
 @Component({
   imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
@@ -18,30 +17,21 @@ import { mockData } from '../../mock-data';
 export class FormularioRecipiente {
   private readonly servico = inject(CadastrosApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
+
   readonly carregando = signal(false);
   readonly salvando = signal(false);
   readonly erro = signal('');
   readonly pronto = signal(false);
-  private readonly router = inject(Router);
-  private readonly rota = inject(ActivatedRoute);
-
   readonly idEdicao = this.rota.snapshot.paramMap.get('id');
-  readonly setoresDisponiveis = signal([...mockData.setores]);
-  readonly especiesDisponiveis = signal([...mockData.especies]);
+  readonly setoresDisponiveis = signal<string[]>([]);
+  readonly especiesDisponiveis = signal<string[]>([]);
 
   readonly formulario = new FormGroup({
-    nomeRecipiente: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    setor: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    especies: new FormControl<string[]>([], {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    nomeRecipiente: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    setor: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    especies: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.required] }),
   });
 
   constructor() {
@@ -50,23 +40,36 @@ export class FormularioRecipiente {
 
   carregar(): void {
     if (this.carregando() || this.pronto()) return;
-    if (this.idEdicao === null) {
-      this.pronto.set(true);
-      return;
-    }
     this.erro.set('');
     this.carregando.set(true);
-    this.servico.consultarRecipiente(Number(this.idEdicao)).pipe(
+    forkJoin({
+      recipientes: this.servico.listarRecipientes(),
+      recipiente: this.idEdicao === null
+        ? of(null)
+        : this.servico.consultarRecipiente(Number(this.idEdicao)),
+    }).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.carregando.set(false)),
     ).subscribe({
-      next: (recipiente) => {
-        const setor = recipiente.setor ?? '';
-        this.setoresDisponiveis.update((opcoes) => [...new Set([...opcoes, ...(setor ? [setor] : [])])]);
-        this.especiesDisponiveis.update((opcoes) => [...new Set([...opcoes, ...recipiente.especies])]);
-        this.formulario.setValue({ nomeRecipiente: recipiente.nomeRecipiente, setor, especies: [...recipiente.especies] });
+      next: ({ recipientes, recipiente }) => {
+        const setores = recipientes.map(({ setor }) => setor?.trim()).filter((setor): setor is string => !!setor);
+        const especies = recipientes.flatMap(({ especies: lista }) => lista ?? [])
+          .map((especie) => especie.trim()).filter(Boolean);
+        if (recipiente?.setor) setores.push(recipiente.setor.trim());
+        if (recipiente) especies.push(...recipiente.especies);
+        this.setoresDisponiveis.set([...new Set(setores)].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+        this.especiesDisponiveis.set([...new Set(especies)].sort((a, b) => a.localeCompare(b, 'pt-BR')));
+        if (recipiente) {
+          this.formulario.setValue({
+            nomeRecipiente: recipiente.nomeRecipiente,
+            setor: recipiente.setor ?? '',
+            especies: [...recipiente.especies],
+          });
+        }
         this.pronto.set(true);
       },
-      error: () => this.erro.set('Não foi possível carregar o recipiente. Tente novamente.'),
+      error: () => this.erro.set(this.idEdicao === null
+        ? 'Não foi possível carregar setores e espécies dos recipientes. Tente novamente.'
+        : 'Não foi possível carregar o recipiente, setores e espécies. Tente novamente.'),
     });
   }
 
@@ -74,11 +77,7 @@ export class FormularioRecipiente {
     if (!this.pronto() || this.salvando()) return;
     const { nomeRecipiente, setor, especies } = this.formulario.getRawValue();
     const nome = nomeRecipiente.trim();
-
-    if (!nome) {
-      this.formulario.controls.nomeRecipiente.setValue('');
-    }
-
+    if (!nome) this.formulario.controls.nomeRecipiente.setValue('');
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;

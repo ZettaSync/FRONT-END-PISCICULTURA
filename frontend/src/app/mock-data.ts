@@ -52,6 +52,7 @@ export const mockData = {
       dataPrevista: '2026-12-07',
       criadoPor: 'Débora',
       responsavel: 'Débora',
+      ativo: true,
       concluida: false,
     },
     {
@@ -61,6 +62,7 @@ export const mockData = {
       dataPrevista: '2026-12-10',
       criadoPor: 'Débora',
       responsavel: 'Débora',
+      ativo: true,
       concluida: false,
     },
   ] satisfies TarefaAvulsa[],

@@ -38,9 +38,13 @@
 
     @if (formularioAberto()) {
       <form class="task-card task-form" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
-        <h2>Nova tarefa</h2>
+        <h2>{{ tarefaEmEdicao() ? 'Editar tarefa' : 'Nova tarefa' }}</h2>
         <p class="form-creator">
-          Criada por <strong>{{ operador()?.nome }}</strong>
+          @if (tarefaEmEdicao(); as editando) {
+            Criada por <strong>{{ editando.criadoPor }}</strong>
+          } @else {
+            Criada por <strong>{{ operador()?.nome }}</strong>
+          }
         </p>
 
         <label for="task-title">Título da tarefa</label>
@@ -71,7 +75,7 @@
 
         <div class="form-actions">
           <button type="submit" class="button success-button" [disabled]="ocupado() || precisaAtualizar()">
-            Salvar tarefa
+            {{ tarefaEmEdicao() ? 'Salvar edição' : 'Salvar tarefa' }}
           </button>
           <button type="button" class="button secondary" (click)="fecharFormulario()">Cancelar</button>
         </div>
@@ -98,11 +102,17 @@
                 <div><dt>Criada por</dt><dd>{{ tarefa.criadoPor }}</dd></div>
               </dl>
               <div class="task-actions">
+                <button type="button" class="button secondary" [disabled]="ocupado() || precisaAtualizar()" (click)="editarTarefa(tarefa)">
+                  Editar
+                </button>
                 @if (podeConcluir(tarefa)) {
                   <button type="button" class="button success-button" [disabled]="ocupado() || precisaAtualizar()" [attr.aria-label]="'Concluir ' + tarefa.titulo" (click)="concluirTarefa(tarefa)">
                     Marcar como concluída
                   </button>
                 }
+                <button type="button" class="button danger" [disabled]="ocupado() || precisaAtualizar()" (click)="desativarTarefa(tarefa)">
+                  Excluir tarefa
+                </button>
               </div>
             </article>
           } @empty {
@@ -133,6 +143,11 @@
                   <div><dt>Concluída em</dt><dd>{{ formatarHorario(tarefa.horarioConclusao) }}</dd></div>
                 }
               </dl>
+              <div class="task-actions">
+                <button type="button" class="button danger" [disabled]="ocupado() || precisaAtualizar()" (click)="desativarTarefa(tarefa)">
+                  Excluir tarefa
+                </button>
+              </div>
             </article>
           } @empty {
             <p class="empty-state">Nenhuma tarefa concluída para {{ formatarData(dataPainel()) }}.</p>

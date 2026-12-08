@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { AquarioTanque } from '../models/aquario-tanque.model';
-import type { NovaTarefaAvulsa, TarefaAvulsa } from '../models/tarefa-avulsa.model';
+import type { EdicaoTarefaAvulsa, NovaTarefaAvulsa, TarefaAvulsa } from '../models/tarefa-avulsa.model';
 import type { SemanaControle } from '../models/semana-controle.model';
 import { API_TIMEOUT_MS, API_URL } from './api-config';
 
@@ -38,6 +38,20 @@ export class CadastrosApiService {
 
   criarTarefa(dados: NovaTarefaAvulsa, criadoPor: string) {
     return this.http.post<TarefaAvulsa>(this.tarefas, { ...dados, criadoPor }, this.timeout);
+  }
+
+  editarTarefa(id: number, dados: EdicaoTarefaAvulsa) {
+    const corpo: EdicaoTarefaAvulsa = {
+      titulo: dados.titulo,
+      descricao: dados.descricao,
+      dataPrevista: dados.dataPrevista,
+      ...(dados.responsavel?.trim() ? { responsavel: dados.responsavel.trim() } : {}),
+    };
+    return this.http.put<TarefaAvulsa>(`${this.tarefas}/${id}`, corpo, this.timeout);
+  }
+
+  alterarStatusTarefa(id: number, ativo: boolean) {
+    return this.http.patch<TarefaAvulsa>(`${this.tarefas}/${id}/status`, { ativo }, this.timeout);
   }
 
   concluirTarefa(id: number, usuario: string) {

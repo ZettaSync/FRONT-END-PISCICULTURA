@@ -5,6 +5,7 @@ export interface TarefaAvulsa {
   dataPrevista: string;
   criadoPor: string;
   responsavel?: string;
+  ativo: boolean;
   concluida: boolean;
   concluidaPor?: string;
   horarioConclusao?: string;

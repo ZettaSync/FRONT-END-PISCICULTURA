@@ -62,6 +62,7 @@ export class TarefaService {
             titulo,
             dataPrevista,
             criadoPor: operador.nome,
+            ativo: true,
             concluida: false,
             ...this.opcionais(novaTarefa),
           };
