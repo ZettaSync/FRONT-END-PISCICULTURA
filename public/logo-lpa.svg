@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">LPA — Laboratório de Piscicultura</title>
+<desc id="desc">Logo verde-petróleo e menta com um símbolo de gota e ondas, seguido das siglas LPA.</desc>
+<rect width="1200" height="420" rx="28" fill="#F2F7F6"/>
+<g transform="translate(105 64)">
+  <circle cx="145" cy="145" r="136" fill="#E2F2EF"/>
+  <path d="M145 35 C119 73 78 116 78 157a67 67 0 0 0 134 0c0-41-41-84-67-122Z" fill="#08786C"/>
+  <path d="M105 171c20-15 39-15 59 0s39 15 59 0" fill="none" stroke="#A9DDD1" stroke-width="12" stroke-linecap="round"/>
+  <path d="M118 198c18-12 36-12 54 0s36 12 54 0" fill="none" stroke="#A9DDD1" stroke-width="9" stroke-linecap="round" opacity=".86"/>
+  <path d="M120 126c11-11 24-16 39-16 19 0 33 7 45 20-12 13-26 20-45 20-15 0-28-5-39-16l-20 16 5-24-5-16 20 16Z" fill="#F2F7F6"/>
+  <circle cx="177" cy="126" r="3.5" fill="#07584F"/>
+</g>
+<path d="M405 116v188" stroke="#C3DDD7" stroke-width="3"/>
+<text x="452" y="246" fill="#123F3A" font-family="Arial, Helvetica, sans-serif" font-size="150" font-weight="700" letter-spacing="8">LPA</text>
+<path d="M457 277h565" stroke="#A9DDD1" stroke-width="4"/>
+<text x="457" y="329" fill="#45645F" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="500" letter-spacing="5">LABORATÓRIO DE PISCICULTURA</text>
+</svg>
