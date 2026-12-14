@@ -21,8 +21,10 @@ export class ListaRecipientes {
   readonly recipienteExcluindoId = signal<number | null>(null);
   readonly erroExclusao = signal('');
   readonly exclusaoBloqueada = signal(false);
+  private temporizadorAlerta: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.cancelarTemporizadorAlerta());
     this.carregar();
   }
 
@@ -40,7 +42,7 @@ export class ListaRecipientes {
 
   alternarStatus(recipiente: AquarioTanque): void {
     if (this.ocupado() || this.erro() || this.recipienteExcluindoId() !== null) return;
-    this.erroExclusao.set('');
+    this.dispensarAlerta();
     this.ocupado.set(true);
     this.api.alterarStatus(recipiente.id, !recipiente.ativo).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.ocupado.set(false)),
@@ -57,8 +59,7 @@ export class ListaRecipientes {
     const confirmado = window.confirm(`Excluir permanentemente ${recipiente.nomeRecipiente}? Esta ação não pode ser desfeita.`);
     if (!confirmado) return;
 
-    this.erroExclusao.set('');
-    this.exclusaoBloqueada.set(false);
+    this.dispensarAlerta();
     this.recipienteExcluindoId.set(recipiente.id);
     this.api.excluirRecipiente(recipiente.id).pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -76,7 +77,24 @@ export class ListaRecipientes {
               ? 'O aquário/tanque não pode ser excluído porque possui vínculos operacionais.'
               : 'Não foi possível excluir o recipiente. Os dados da lista foram mantidos.');
         this.erroExclusao.set(mensagem);
+        if (erro.status === 409) this.iniciarTemporizadorAlerta();
       },
     });
+  }
+
+  dispensarAlerta(): void {
+    this.cancelarTemporizadorAlerta();
+    this.erroExclusao.set('');
+    this.exclusaoBloqueada.set(false);
+  }
+
+  private iniciarTemporizadorAlerta(): void {
+    this.cancelarTemporizadorAlerta();
+    this.temporizadorAlerta = setTimeout(() => this.dispensarAlerta(), 3000);
+  }
+
+  private cancelarTemporizadorAlerta(): void {
+    if (this.temporizadorAlerta !== null) clearTimeout(this.temporizadorAlerta);
+    this.temporizadorAlerta = null;
   }
 }

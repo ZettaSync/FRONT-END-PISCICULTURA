@@ -13,7 +13,14 @@
 }
 @if (erroExclusao() && !exclusaoBloqueada()) { <p role="alert">{{ erroExclusao() }}</p> }
 @if (erroExclusao() && exclusaoBloqueada()) {
-  <p class="alerta-exclusao" role="alert" aria-atomic="true">{{ erroExclusao() }}</p>
+  <button
+    type="button"
+    class="alerta-exclusao"
+    role="alert"
+    aria-live="assertive"
+    aria-label="Dispensar aviso: {{ erroExclusao() }}"
+    (click)="dispensarAlerta()"
+  >{{ erroExclusao() }}</button>
 }
 @if (recipienteExcluindoId() !== null) { <p role="status" aria-live="polite">Excluindo recipiente…</p> }
 

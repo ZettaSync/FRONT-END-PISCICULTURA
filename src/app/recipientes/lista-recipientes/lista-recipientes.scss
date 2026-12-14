@@ -22,8 +22,17 @@
   box-shadow: 0 8px 24px rgb(23 48 45 / 16%);
   color: #8f1d16;
   font-weight: 650;
+  font-family: inherit;
+  font-size: inherit;
   line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
   overflow-wrap: anywhere;
+}
+
+.alerta-exclusao:focus-visible {
+  outline: 3px solid #08786d;
+  outline-offset: 3px;
 }
 
 .recipiente {

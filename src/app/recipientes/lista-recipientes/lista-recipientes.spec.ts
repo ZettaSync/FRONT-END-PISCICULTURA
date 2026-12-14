@@ -28,7 +28,18 @@ describe('ListaRecipientes', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  function responderBloqueioExclusao(): void {
+    http.expectOne({ method: 'DELETE', url: API_URL + '/aquarios-tanques/7' }).flush({
+      timestamp: '2026-12-14T10:00:00Z', status: 409, erro: 'Conflict',
+      mensagem: 'O aquário/tanque não pode ser excluído porque possui vínculos operacionais.',
+      codigo: 'RECIPIENTE_COM_VINCULOS',
+    }, { status: 409, statusText: 'Conflict' });
+  }
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -78,6 +89,58 @@ describe('ListaRecipientes', () => {
     const alerta = fixture.nativeElement.querySelector('.alerta-exclusao') as HTMLElement;
     expect(alerta.getAttribute('role')).toBe('alert');
     expect(alerta.textContent).toContain('possui vínculos operacionais');
+  });
+
+  it('dispensa o alerta automaticamente após três segundos', () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.excluirRecipiente(recipiente);
+    responderBloqueioExclusao();
+    fixture.detectChanges();
+
+    vi.advanceTimersByTime(2999);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.alerta-exclusao')).not.toBeNull();
+
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(component.erroExclusao()).toBe('');
+    expect(fixture.nativeElement.querySelector('.alerta-exclusao')).toBeNull();
+  });
+
+  it('dispensa o alerta imediatamente ao clicar nele', () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.excluirRecipiente(recipiente);
+    responderBloqueioExclusao();
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.alerta-exclusao') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.erroExclusao()).toBe('');
+    expect(fixture.nativeElement.querySelector('.alerta-exclusao')).toBeNull();
+
+    vi.advanceTimersByTime(3000);
+    expect(component.erroExclusao()).toBe('');
+  });
+
+  it('reinicia os três segundos quando uma nova mensagem de bloqueio é exibida', () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.excluirRecipiente(recipiente);
+    responderBloqueioExclusao();
+    vi.advanceTimersByTime(2000);
+
+    component.excluirRecipiente(recipiente);
+    responderBloqueioExclusao();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(2999);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.alerta-exclusao')).not.toBeNull();
+
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.alerta-exclusao')).toBeNull();
   });
 
   it('mantém o recipiente na lista quando a API rejeita a exclusão', () => {
