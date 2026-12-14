@@ -58,6 +58,11 @@
   background-color: #b42318;
 }
 
+.botao-excluir {
+  margin-left: 0.5rem;
+  background-color: #7f1d1d;
+}
+
 .botao-status:hover {
   filter: brightness(0.9);
 }
@@ -70,6 +75,7 @@
 @media (max-width: 600px) {
   .botao-status {
     width: 100%;
+    margin-left: 0;
   }
 }
 .botao-novo {

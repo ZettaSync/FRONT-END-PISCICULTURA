@@ -275,3 +275,15 @@
     font-size: 0.8rem;
   }
 }
+
+@media (max-width: 599px) {
+  .operator-summary {
+    gap: 6px;
+  }
+
+  .operator-copy strong {
+    max-width: 8rem;
+    overflow-wrap: anywhere;
+  }
+
+}

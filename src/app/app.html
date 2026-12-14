@@ -1,131 +1,101 @@
-<div class="app-shell">
-  <header class="toolbar">
-    <div class="toolbar-inner">
+@if (auth.carregandoSessao()) {
+  <main class="auth-screen"><p role="status">Validando sessão…</p></main>
+} @else if (!auth.usuario()) {
+  <main class="auth-screen">
+    <section class="auth-card" aria-labelledby="auth-title">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false">
-            <path d="M12 2.5 5.4 10a8.8 8.8 0 1 0 13.2 0L12 2.5Z" />
-          </svg>
-        </span>
-        <span class="brand-copy">
-          <strong>LPO</strong>
-          <span>Laboratório de Piscicultura</span>
-        </span>
+        <span class="brand-mark" aria-hidden="true">LAO</span>
+        <span class="brand-copy"><strong>Gestão Operacional</strong><span>Laboratório de Piscicultura</span></span>
       </div>
+      <h1 id="auth-title">{{ modoCadastro() ? 'Cadastrar usuário' : 'Entrar' }}</h1>
+      @if (auth.avisoSessao()) { <p class="auth-notice" role="status">{{ auth.avisoSessao() }}</p> }
+      @if (auth.erro()) { <p class="auth-error" role="alert">{{ auth.erro() }}</p> }
 
-      <div class="week-summary" aria-label="Semana selecionada">
-        <span class="summary-label">Semana atual</span>
-        <strong>{{ currentWeek }}</strong>
-      </div>
-
-      @let operator = activeOperator$ | async;
-      <button
-        #botaoOperador
-        class="operator-summary operator-trigger"
-        type="button"
-        [attr.aria-expanded]="!operator || trocandoOperador()"
-        (click)="trocandoOperador.set(!trocandoOperador())"
-      >
-        <span class="operator-avatar" aria-hidden="true">
-          {{ operator?.nome?.charAt(0) || '—' }}
-        </span>
-        <span class="operator-copy">
-          <span class="summary-label">{{ operator ? 'Operador ativo · Trocar' : 'Operador ativo' }}</span>
-          <strong>{{ operator?.nome || 'Selecione um operador' }}</strong>
-        </span>
+      @if (modoCadastro()) {
+        <form [formGroup]="cadastroForm" (ngSubmit)="cadastrar()">
+          <label for="cadastro-nome">Nome</label>
+          <input id="cadastro-nome" formControlName="nome" autocomplete="name" required />
+          <label for="cadastro-cargo">Cargo</label>
+          <input id="cadastro-cargo" formControlName="cargo" autocomplete="organization-title" required />
+          <label for="cadastro-senha">Senha da equipe</label>
+          <input id="cadastro-senha" type="password" formControlName="senhaEquipe" autocomplete="new-password" required />
+          <button class="auth-submit" type="submit" [disabled]="auth.ocupado()">
+            {{ auth.ocupado() ? 'Cadastrando…' : 'Cadastrar' }}
+          </button>
+        </form>
+      } @else {
+        <form [formGroup]="loginForm" (ngSubmit)="entrar()">
+          <label for="login-nome">Nome</label>
+          <input id="login-nome" formControlName="nome" autocomplete="username" required />
+          <label for="login-senha">Senha da equipe</label>
+          <input id="login-senha" type="password" formControlName="senhaEquipe" autocomplete="current-password" required />
+          <button class="auth-submit" type="submit" [disabled]="auth.ocupado()">
+            {{ auth.ocupado() ? 'Entrando…' : 'Entrar' }}
+          </button>
+        </form>
+      }
+      <button class="auth-switch" type="button" [disabled]="auth.ocupado()" (click)="alternarModoCadastro()">
+        {{ modoCadastro() ? 'Já tenho cadastro' : 'Cadastrar usuário' }}
       </button>
-    </div>
-  </header>
-
-  <main class="workspace">
-    @let operadorAtivo = activeOperator$ | async;
-    @if (!operadorAtivo || trocandoOperador()) {
-      <section class="operator-picker" aria-labelledby="operator-picker-title">
-        <h1 id="operator-picker-title">Quem está operando?</h1>
-        <p>Selecione seu nome para continuar.</p>
-
-        @if (erroOperador()) {
-          <p role="alert">{{ erroOperador() }}</p>
-          <button class="operator-card" type="button" (click)="carregarOperadores()">Tentar novamente</button>
-        }
-
-        @if (carregandoOperadores()) { <p role="status">Carregando operadores…</p> }
-        <div class="operator-cards">
-          @for (pessoa of operadores(); track pessoa.id) {
-            @if (pessoa.ativo) {
-              <button
-                type="button"
-                class="operator-card"
-                [attr.aria-pressed]="operadorAtivo?.id === pessoa.id"
-                (click)="selecionarOperador(pessoa.id, botaoOperador)"
-              >
-                {{ pessoa.nome }}
-              </button>
-            }
-          }
+    </section>
+  </main>
+} @else {
+  <div class="app-shell">
+    <header class="toolbar">
+      <div class="toolbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">LAO</span>
+          <span class="brand-copy"><strong>Gestão Operacional</strong><span>Laboratório de Piscicultura</span></span>
         </div>
-      </section>
-    } @else {
+        <div class="week-summary" aria-label="Semana selecionada">
+          <span class="summary-label">Semana atual</span><strong>{{ currentWeek }}</strong>
+        </div>
+        @if (auth.usuario(); as operador) {
+          <div class="operator-summary">
+            <span class="operator-avatar" aria-hidden="true">{{ operador.nome.charAt(0) }}</span>
+            <span class="operator-copy">
+              <span class="summary-label">Sessão ativa · {{ operador.cargo }}</span>
+              <strong>{{ operador.nome }}</strong>
+            </span>
+            <button class="logout-button" type="button" [disabled]="auth.ocupado()" (click)="sair()">Sair</button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="workspace">
       @if (inicioAtivo()) {
         <section class="workspace-heading" aria-labelledby="section-title">
           <p class="eyebrow">GESTÃO OPERACIONAL</p>
           <h1 id="section-title">Início</h1>
           <p>Visão geral da operação do laboratório.</p>
-
           <div class="operator-cards">
-            <a class="operator-card atalho-pagina" routerLink="/recipientes">
-              Aquários e tanques
-            </a>
-            <a class="operator-card atalho-pagina" routerLink="/semana/observacoes">
-              Observações e responsáveis
-            </a>
-            <a class="operator-card atalho-pagina" routerLink="/semana/historico">
-              Histórico semanal
-            </a>
+            <a class="operator-card atalho-pagina" routerLink="/recipientes">Aquários e tanques</a>
+            <a class="operator-card atalho-pagina" routerLink="/semana/observacoes">Observações e responsáveis</a>
+            <a class="operator-card atalho-pagina" routerLink="/semana/historico">Histórico semanal</a>
           </div>
         </section>
       }
-
       <router-outlet />
-    }
-  </main>
+    </main>
 
-  <nav class="bottom-navigation" aria-label="Navegação principal">
-    <div class="navigation-inner">
-      @for (item of navigationItems; track item.id) {
-        <button
-          class="navigation-item"
-          [routerLink]="item.rota"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
-          ariaCurrentWhenActive="page"
-          [disabled]="item.rota === null"
-          type="button"
-        >
-          <svg class="navigation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            @switch (item.id) {
-              @case ('home') {
-                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+    <nav class="bottom-navigation" aria-label="Navegação principal">
+      <div class="navigation-inner">
+        @for (item of navigationItems; track item.id) {
+          <button class="navigation-item" [routerLink]="item.rota" routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.id === 'home' }" ariaCurrentWhenActive="page" type="button">
+            <svg class="navigation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              @switch (item.id) {
+                @case ('home') { <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" /> }
+                @case ('checklist') { <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 17l-3-3 1.4-1.4L9 14.2l5.6-5.6L16 10l-7 7Z" /> }
+                @case ('tasks') { <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 17H5V8h14v12ZM7 10h2v2H7zm4 0h6v2h-6zm-4 4h2v2H7zm4 0h6v2h-6z" /> }
+                @case ('routine') { <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11ZM7 11h3v3H7zm5 0h5v2h-5z" /> }
               }
-              @case ('checklist') {
-                <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 17l-3-3 1.4-1.4L9 14.2l5.6-5.6L16 10l-7 7Z" />
-              }
-              @case ('tasks') {
-                <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 17H5V8h14v12ZM7 10h2v2H7zm4 0h6v2h-6zm-4 4h2v2H7zm4 0h6v2h-6z" />
-              }
-              @case ('routine') {
-                <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11ZM7 11h3v3H7zm5 0h5v2h-5z" />
-              }
-            }
-          </svg>
-          <span>
-            {{ item.label }}
-            @if (!item.rota) {
-              <small class="nav-pendente">Em breve</small>
-            }
-          </span>
-        </button>
-      }
-    </div>
-  </nav>
-</div>
+            </svg>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </div>
+    </nav>
+  </div>
+}

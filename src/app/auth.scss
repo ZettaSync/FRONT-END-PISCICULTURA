@@ -1,0 +1,86 @@
+.auth-screen button:focus-visible,
+.auth-screen input:focus-visible {
+  outline: 3px solid #08786d;
+  outline-offset: 2px;
+}
+
+.auth-screen {
+  display: grid;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--lao-page);
+}
+
+.auth-screen > p[role='status'] { font-size: 1rem; }
+
+.auth-card {
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #d5e3df;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(23 48 45 / 8%);
+}
+
+.auth-card .brand-mark { font-size: 0.8rem; font-weight: 800; }
+.auth-card h1 { margin: 1.5rem 0 1rem; font-size: clamp(1.5rem, 6vw, 2rem); }
+.auth-card form { display: grid; gap: 0.55rem; }
+.auth-card label { margin-top: 0.5rem; font-weight: 650; }
+
+.auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #758984;
+  border-radius: 0.6rem;
+  color: #17302d;
+  font: inherit;
+}
+
+.auth-submit,
+.auth-switch {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 0.65rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-submit { margin-top: 0.8rem; border: 0; background: #075e55; color: #fff; }
+.auth-submit:disabled, .auth-switch:disabled { cursor: wait; opacity: 0.7; }
+.auth-switch { margin-top: 0.65rem; border: 0; background: transparent; color: #06483f; text-decoration: underline; text-underline-offset: 0.15em; }
+
+.auth-error,
+.auth-notice {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.auth-error { background: #fff0ef; color: #8f1d16; }
+.auth-notice { background: #e6f4f1; color: #06483f; }
+
+.logout-button {
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #075e55;
+  border-radius: 0.65rem;
+  background: #fff;
+  color: #075e55;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.logout-button:focus-visible { outline: 3px solid #08786d; outline-offset: 2px; }
+.logout-button:disabled { cursor: wait; opacity: 0.7; }
+
+@media (max-width: 599px) {
+  .logout-button { padding-inline: 0.65rem; }
+}

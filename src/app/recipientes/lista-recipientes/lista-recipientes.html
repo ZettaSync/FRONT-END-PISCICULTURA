@@ -11,6 +11,8 @@
   <p role="alert">{{ erro() }}</p>
   <button class="botao-status botao-ativar" type="button" (click)="carregar()">Atualizar lista</button>
 }
+@if (erroExclusao()) { <p role="alert">{{ erroExclusao() }}</p> }
+@if (recipienteExcluindoId() !== null) { <p role="status" aria-live="polite">Excluindo recipiente…</p> }
 
 <div class="lista-recipientes">
   @for (recipiente of recipientes(); track recipiente.id) {
@@ -43,10 +45,20 @@
         class="botao-status"
         [class.botao-ativar]="!recipiente.ativo"
         [class.botao-desativar]="recipiente.ativo"
-        [disabled]="ocupado() || !!erro()"
+        [disabled]="ocupado() || !!erro() || recipienteExcluindoId() !== null"
         (click)="alternarStatus(recipiente)"
       >
         {{ recipiente.ativo ? 'Desativar' : 'Ativar' }}
+      </button>
+
+      <button
+        type="button"
+        class="botao-status botao-excluir"
+        [disabled]="ocupado() || !!erro() || recipienteExcluindoId() !== null"
+        [attr.aria-busy]="recipienteExcluindoId() === recipiente.id"
+        (click)="excluirRecipiente(recipiente)"
+      >
+        {{ recipienteExcluindoId() === recipiente.id ? 'Excluindo…' : 'Excluir' }}
       </button>
 
 

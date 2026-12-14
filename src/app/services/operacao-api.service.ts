@@ -17,11 +17,10 @@ export class OperacaoApiService {
     id: number,
     acao: 'marcar' | 'desfazer',
     tipo: 'LIMPEZA' | 'TPA',
-    usuarioId: number,
   ) {
     return this.http.patch<RegistroDia>(
       `${API_URL}/registros/${id}/${acao}`,
-      { tipo, usuarioId },
+      { tipo },
       { timeout: API_TIMEOUT_MS },
     );
   }

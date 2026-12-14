@@ -105,6 +105,18 @@ describe('Histórico semanal em modo leitura', () => {
     expect(tela.querySelectorAll('button')).toHaveLength(0);
   });
 
+  it('mantém consultáveis os registros da semana de um recipiente desativado', () => {
+    fixture.detectChanges();
+    const semanaComRecipienteDesativado = semana(2, -1, 'Tanque desativado');
+    semanaComRecipienteDesativado.itens[0].aquarioTanque.ativo = false;
+    carregar([semanaComRecipienteDesativado]);
+
+    const tela = fixture.nativeElement as HTMLElement;
+    expect(tela.textContent).toContain('Tanque desativado');
+    expect(tela.textContent).toContain('Operadora A');
+    expect(tela.textContent).toContain(fixture.componentInstance.formatarHorario('2026-12-01T12:30:00Z'));
+  });
+
   it('diferencia dias sem registro e informa quando não há semana encerrada', () => {
     fixture.detectChanges();
     carregar([semana(1, -1, 'Tanque sem registros', false), semana(2, 0, 'Semana atual')]);

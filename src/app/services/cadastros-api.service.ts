@@ -32,6 +32,10 @@ export class CadastrosApiService {
     return this.http.patch<AquarioTanque>(`${this.recipientes}/${id}/status`, { ativo }, this.timeout);
   }
 
+  excluirRecipiente(id: number) {
+    return this.http.delete<void>(`${this.recipientes}/${id}`, this.timeout);
+  }
+
   listarTarefas(data: string) {
     return this.http.get<TarefaAvulsa[]>(this.tarefas, { ...this.timeout, params: { data } });
   }

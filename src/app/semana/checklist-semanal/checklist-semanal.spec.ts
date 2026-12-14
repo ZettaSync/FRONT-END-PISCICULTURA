@@ -45,16 +45,16 @@ describe('Checklist com API', () => {
     http.expectOne(API_URL + '/semanas/atual').flush(semana);
   }
 
-  it('marca e desfaz usando o ID do registro e o ID do operador da API', () => {
+  it('marca e desfaz enviando apenas o tipo; a API identifica o operador pela sessão', () => {
     componente.marcar(semana.itens[0], 'limpeza');
     const marcar = http.expectOne({ method: 'PATCH', url: API_URL + '/registros/25/marcar' });
-    expect(marcar.request.body).toEqual({ tipo: 'LIMPEZA', usuarioId: 8 });
+    expect(marcar.request.body).toEqual({ tipo: 'LIMPEZA' });
     marcar.flush({ ...registro, limpezaFeita: true, limpezaPor: 'Débora', limpezaHora: '2026-12-07T12:00:00' });
     expect(componente.semana()?.itens[0].registros[0].limpezaFeita).toBe(true);
 
     desfazer.next();
     const desmarcar = http.expectOne({ method: 'PATCH', url: API_URL + '/registros/25/desfazer' });
-    expect(desmarcar.request.body).toEqual({ tipo: 'LIMPEZA', usuarioId: 8 });
+    expect(desmarcar.request.body).toEqual({ tipo: 'LIMPEZA' });
     desmarcar.flush(registro);
     expect(componente.semana()?.itens[0].registros[0].limpezaFeita).toBe(false);
   });

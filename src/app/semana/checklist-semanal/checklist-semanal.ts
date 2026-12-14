@@ -121,12 +121,12 @@ export class ChecklistSemanal {
     if (this.marcando() || this.carregando() || this.erro()) return;
     const operador = this.operadorAtivo();
     if (!operador) {
-      this.mostrarErro(new Error('Selecione um operador ativo cadastrado na API.'));
+      this.mostrarErro(new Error('Entre novamente para marcar atividades no checklist.'));
       return;
     }
 
     this.marcando.set(String(id));
-    this.api.atualizarRegistro(id, acao, atividade === 'limpeza' ? 'LIMPEZA' : 'TPA', operador.id).pipe(
+    this.api.atualizarRegistro(id, acao, atividade === 'limpeza' ? 'LIMPEZA' : 'TPA').pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.marcando.set('')),
     ).subscribe({

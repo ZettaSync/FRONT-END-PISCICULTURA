@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -17,6 +18,8 @@ export class ListaRecipientes {
   readonly recipientes = signal<AquarioTanque[]>([]);
   readonly ocupado = signal(false);
   readonly erro = signal('');
+  readonly recipienteExcluindoId = signal<number | null>(null);
+  readonly erroExclusao = signal('');
 
   constructor() {
     this.carregar();
@@ -35,7 +38,8 @@ export class ListaRecipientes {
   }
 
   alternarStatus(recipiente: AquarioTanque): void {
-    if (this.ocupado() || this.erro()) return;
+    if (this.ocupado() || this.erro() || this.recipienteExcluindoId() !== null) return;
+    this.erroExclusao.set('');
     this.ocupado.set(true);
     this.api.alterarStatus(recipiente.id, !recipiente.ativo).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.ocupado.set(false)),
@@ -44,6 +48,32 @@ export class ListaRecipientes {
         (lista) => lista.map((item) => item.id === atualizado.id ? atualizado : item),
       ),
       error: () => this.erro.set('Não foi possível confirmar o status. Atualize a lista antes de tentar novamente.'),
+    });
+  }
+
+  excluirRecipiente(recipiente: AquarioTanque): void {
+    if (this.ocupado() || this.erro() || this.recipienteExcluindoId() !== null) return;
+    const confirmado = window.confirm(`Excluir permanentemente ${recipiente.nomeRecipiente}? Esta ação não pode ser desfeita.`);
+    if (!confirmado) return;
+
+    this.erroExclusao.set('');
+    this.recipienteExcluindoId.set(recipiente.id);
+    this.api.excluirRecipiente(recipiente.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.recipienteExcluindoId.set(null)),
+    ).subscribe({
+      next: () => this.recipientes.update((lista) => lista.filter((item) => item.id !== recipiente.id)),
+      error: (erro: HttpErrorResponse) => {
+        const mensagemApi = erro.error && typeof erro.error.mensagem === 'string'
+          ? erro.error.mensagem
+          : '';
+        const mensagem = mensagemApi || (erro.status === 404
+            ? 'Este recipiente não foi encontrado. Atualize a lista para conferir os dados.'
+            : erro.status === 409
+              ? 'O aquário/tanque não pode ser excluído porque possui vínculos operacionais.'
+              : 'Não foi possível excluir o recipiente. Os dados da lista foram mantidos.');
+        this.erroExclusao.set(mensagem);
+      },
     });
   }
 }
