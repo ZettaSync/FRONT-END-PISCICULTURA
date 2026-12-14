@@ -1,5 +1,7 @@
-import { AsyncPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Acesso } from './acesso';
+import { interval } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -7,24 +9,19 @@ import { OperadorApiService } from './services/operador-api.service';
 
 @Component({
   selector: 'app-root',
-  imports: [AsyncPipe, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Acesso, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrls: ['./app.scss', './operador-picker.scss'],
 })
 export class App {
-  private readonly operadorService = inject(OperadorApiService);
-  readonly activeOperator$ = this.operadorService.operadorAtivo$;
-  readonly operadores = this.operadorService.operadores;
-  readonly trocandoOperador = signal(false);
-  readonly erroOperador = this.operadorService.erro;
-  readonly carregandoOperadores = this.operadorService.carregando;
-
+  readonly operadorService = inject(OperadorApiService);
   constructor() {
-    this.carregarOperadores();
-  }
-
-  carregarOperadores(): void {
-    this.operadorService.carregar();
+    this.operadorService.consultar();
+    interval(60000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.operadorService.operadorAtivo()) this.operadorService.consultar();
+      });
   }
   readonly currentWeek = this.getCurrentWeekLabel(new Date());
   private readonly router = inject(Router);
@@ -44,13 +41,6 @@ export class App {
 
   private ePaginaInicial(url: string): boolean {
     return !this.router.parseUrl(url).root.children['primary']?.segments.length;
-  }
-
-  selecionarOperador(id: number, botao: HTMLButtonElement): void {
-    if (this.operadorService.selecionar(id)) {
-      this.trocandoOperador.set(false);
-      botao.focus();
-    }
   }
 
   private getCurrentWeekLabel(today: Date): string {

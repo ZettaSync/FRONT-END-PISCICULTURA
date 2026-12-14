@@ -275,3 +275,9 @@
     font-size: 0.8rem;
   }
 }
+@media (max-width: 599px) {
+  .toolbar-inner { grid-template-areas: 'brand brand' 'operator operator'; }
+  .week-summary { display: none; }
+  .operator-summary { justify-content: space-between; min-width: 0; }
+  .operator-summary button { min-height: 44px; padding: 8px 16px; }
+}

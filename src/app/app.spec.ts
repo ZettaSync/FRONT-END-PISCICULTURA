@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { autenticar, OperadorApiService } from './services/operador-api.service';
+import { Acesso } from './acesso';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { App } from './app';
 import { API_URL } from './services/api-config';
@@ -11,17 +13,24 @@ class PainelTeste {}
 
 describe('App', () => {
   beforeEach(async () => {
-    localStorage.removeItem('piscicultura:operador-ativo-api');
+    sessionStorage.removeItem('lpo:sessao');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'tarefas', component: PainelTeste }])],
-    })
-      .compileComponents();
+      providers: [
+        provideHttpClient(withInterceptors([autenticar])),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'tarefas', component: PainelTeste }]),
+      ],
+    }).compileComponents();
   });
 
   function criarTela() {
     const fixture = TestBed.createComponent(App);
-    TestBed.inject(HttpTestingController).expectOne(API_URL + '/usuarios?ativo=true')
+    const consulta = TestBed.inject(HttpTestingController).expectOne(API_URL + '/auth/sessao');
+    expect(consulta.request.headers.get('Authorization')).toBe('Bearer teste');
+    consulta.flush({ usuarioId: 8, nome: 'Débora', token: 'teste', cargo: 'Técnica' });
+    TestBed.inject(HttpTestingController)
+      .expectOne(API_URL + '/usuarios?ativo=true')
       .flush([{ id: 8, nome: 'Débora', ativo: true }]);
     fixture.detectChanges();
     return fixture;
@@ -29,23 +38,47 @@ describe('App', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('pede seleção e restaura a escolha depois de recarregar', async () => {
-    const fixture = criarTela();
-    const tela = fixture.nativeElement as HTMLElement;
-    expect(tela.textContent).toContain('Quem está operando?');
-    tela.querySelector<HTMLButtonElement>('button.operator-card')?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(tela.querySelector('.operator-summary')?.textContent).toContain('Débora');
-    expect(localStorage.getItem('piscicultura:operador-ativo-api')).toBe('8');
+  it('cadastra, retorna ao login e inicia a sessão', () => {
+    const tela = TestBed.createComponent(Acesso).componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    tela.alternar();
+    const dados = { nome: 'Ana', cargo: 'Técnica', senhaEquipe: 'simulada' };
+    tela.form.setValue(dados);
+    tela.enviar();
+    const req = http.expectOne(API_URL + '/usuarios');
+    expect(req.request.body).toEqual(dados);
+    req.flush({ id: 2 });
+    expect(tela.cadastro()).toBe(false);
+    expect(tela.form.controls.senhaEquipe.value).toBe('');
+    tela.form.controls.senhaEquipe.setValue('simulada');
+    tela.enviar();
+    const login = http.expectOne(API_URL + '/auth/login');
+    expect(login.request.body).toEqual({ nome: 'Ana', senhaEquipe: 'simulada' });
+    login.flush({ usuarioId: 2, nome: 'Ana', token: 'abc' });
+    http.expectOne(API_URL + '/usuarios?ativo=true').flush([]);
+    expect(tela.api.operadorAtivo()?.nome).toBe('Ana');
+    tela.api.sair();
+    http.expectOne(API_URL + '/auth/logout').flush(null);
+    expect(sessionStorage.getItem('lpo:sessao')).toBeNull();
   });
-
+  it('descarta uma sessão expirada', () => {
+    sessionStorage.setItem('lpo:sessao', 'teste');
+    const app = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController)
+      .expectOne(API_URL + '/auth/sessao')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    app.detectChanges();
+    expect(app.nativeElement.textContent).toContain('Sessão expirada');
+    expect(TestBed.inject(OperadorApiService).operadorAtivo()).toBeNull();
+  });
   it('should navigate to Tarefas from the bottom menu', async () => {
-    localStorage.setItem('piscicultura:operador-ativo-api', '8');
+    sessionStorage.setItem('lpo:sessao', 'teste');
     const fixture = criarTela();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.operator-summary')?.textContent).toContain('Débora');
+    expect(fixture.nativeElement.querySelector('.operator-summary')?.textContent).toContain(
+      'Débora',
+    );
     const tarefas = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('nav button'),
     ).find((button) => button.textContent?.includes('Tarefas')) as HTMLButtonElement;

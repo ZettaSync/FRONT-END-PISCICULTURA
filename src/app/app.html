@@ -13,59 +13,29 @@
         </span>
       </div>
 
-      <div class="week-summary" aria-label="Semana selecionada">
-        <span class="summary-label">Semana atual</span>
-        <strong>{{ currentWeek }}</strong>
-      </div>
-
-      @let operator = activeOperator$ | async;
-      <button
-        #botaoOperador
-        class="operator-summary operator-trigger"
-        type="button"
-        [attr.aria-expanded]="!operator || trocandoOperador()"
-        (click)="trocandoOperador.set(!trocandoOperador())"
-      >
-        <span class="operator-avatar" aria-hidden="true">
-          {{ operator?.nome?.charAt(0) || '—' }}
-        </span>
-        <span class="operator-copy">
-          <span class="summary-label">{{ operator ? 'Operador ativo · Trocar' : 'Operador ativo' }}</span>
-          <strong>{{ operator?.nome || 'Selecione um operador' }}</strong>
-        </span>
-      </button>
+      @if (operadorService.operadorAtivo(); as operator) {
+        <div class="week-summary"><span class="summary-label">Semana atual</span><strong>{{ currentWeek }}</strong></div>
+        <div class="operator-summary">
+          <strong style="overflow-wrap: anywhere">{{ operator.nome }}</strong>
+          <button
+            class="operator-card"
+            type="button"
+            [disabled]="operadorService.ocupado()"
+            (click)="operadorService.sair()"
+          >
+            Sair
+          </button>
+        </div>
+      }
     </div>
   </header>
-
   <main class="workspace">
-    @let operadorAtivo = activeOperator$ | async;
-    @if (!operadorAtivo || trocandoOperador()) {
-      <section class="operator-picker" aria-labelledby="operator-picker-title">
-        <h1 id="operator-picker-title">Quem está operando?</h1>
-        <p>Selecione seu nome para continuar.</p>
-
-        @if (erroOperador()) {
-          <p role="alert">{{ erroOperador() }}</p>
-          <button class="operator-card" type="button" (click)="carregarOperadores()">Tentar novamente</button>
-        }
-
-        @if (carregandoOperadores()) { <p role="status">Carregando operadores…</p> }
-        <div class="operator-cards">
-          @for (pessoa of operadores(); track pessoa.id) {
-            @if (pessoa.ativo) {
-              <button
-                type="button"
-                class="operator-card"
-                [attr.aria-pressed]="operadorAtivo?.id === pessoa.id"
-                (click)="selecionarOperador(pessoa.id, botaoOperador)"
-              >
-                {{ pessoa.nome }}
-              </button>
-            }
-          }
-        </div>
-      </section>
+    @if (!operadorService.operadorAtivo()) {
+      <app-acesso />
     } @else {
+      @if (operadorService.aviso()) {
+        <p role="alert">{{ operadorService.aviso() }}</p>
+      }
       @if (inicioAtivo()) {
         <section class="workspace-heading" aria-labelledby="section-title">
           <p class="eyebrow">GESTÃO OPERACIONAL</p>
@@ -90,42 +60,50 @@
     }
   </main>
 
-  <nav class="bottom-navigation" aria-label="Navegação principal">
-    <div class="navigation-inner">
-      @for (item of navigationItems; track item.id) {
-        <button
-          class="navigation-item"
-          [routerLink]="item.rota"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
-          ariaCurrentWhenActive="page"
-          [disabled]="item.rota === null"
-          type="button"
-        >
-          <svg class="navigation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            @switch (item.id) {
-              @case ('home') {
-                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+  @if (operadorService.operadorAtivo()) {
+    <nav class="bottom-navigation" aria-label="Navegação principal">
+      <div class="navigation-inner">
+        @for (item of navigationItems; track item.id) {
+          <button
+            class="navigation-item"
+            [routerLink]="item.rota"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
+            ariaCurrentWhenActive="page"
+            [disabled]="item.rota === null"
+            type="button"
+          >
+            <svg class="navigation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              @switch (item.id) {
+                @case ('home') {
+                  <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+                }
+                @case ('checklist') {
+                  <path
+                    d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 17l-3-3 1.4-1.4L9 14.2l5.6-5.6L16 10l-7 7Z"
+                  />
+                }
+                @case ('tasks') {
+                  <path
+                    d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 17H5V8h14v12ZM7 10h2v2H7zm4 0h6v2h-6zm-4 4h2v2H7zm4 0h6v2h-6z"
+                  />
+                }
+                @case ('routine') {
+                  <path
+                    d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11ZM7 11h3v3H7zm5 0h5v2h-5z"
+                  />
+                }
               }
-              @case ('checklist') {
-                <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9 17l-3-3 1.4-1.4L9 14.2l5.6-5.6L16 10l-7 7Z" />
+            </svg>
+            <span>
+              {{ item.label }}
+              @if (!item.rota) {
+                <small class="nav-pendente">Em breve</small>
               }
-              @case ('tasks') {
-                <path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 17H5V8h14v12ZM7 10h2v2H7zm4 0h6v2h-6zm-4 4h2v2H7zm4 0h6v2h-6z" />
-              }
-              @case ('routine') {
-                <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11ZM7 11h3v3H7zm5 0h5v2h-5z" />
-              }
-            }
-          </svg>
-          <span>
-            {{ item.label }}
-            @if (!item.rota) {
-              <small class="nav-pendente">Em breve</small>
-            }
-          </span>
-        </button>
-      }
-    </div>
-  </nav>
+            </span>
+          </button>
+        }
+      </div>
+    </nav>
+  }
 </div>

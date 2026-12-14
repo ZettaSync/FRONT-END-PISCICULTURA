@@ -1,7 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { AquarioTanque } from '../models/aquario-tanque.model';
-import type { EdicaoTarefaAvulsa, NovaTarefaAvulsa, TarefaAvulsa } from '../models/tarefa-avulsa.model';
+import type {
+  EdicaoTarefaAvulsa,
+  NovaTarefaAvulsa,
+  TarefaAvulsa,
+} from '../models/tarefa-avulsa.model';
 import type { SemanaControle } from '../models/semana-controle.model';
 import { API_TIMEOUT_MS, API_URL } from './api-config';
 
@@ -12,6 +16,9 @@ export class CadastrosApiService {
   private readonly http = inject(HttpClient);
   private readonly timeout = { timeout: API_TIMEOUT_MS };
   private readonly recipientes = `${API_URL}/aquarios-tanques`;
+  excluir(id: number) {
+    return this.http.delete<void>(this.recipientes + '/' + id, this.timeout);
+  }
   private readonly tarefas = `${API_URL}/tarefas`;
 
   listarRecipientes() {
@@ -29,7 +36,11 @@ export class CadastrosApiService {
   }
 
   alterarStatus(id: number, ativo: boolean) {
-    return this.http.patch<AquarioTanque>(`${this.recipientes}/${id}/status`, { ativo }, this.timeout);
+    return this.http.patch<AquarioTanque>(
+      `${this.recipientes}/${id}/status`,
+      { ativo },
+      this.timeout,
+    );
   }
 
   listarTarefas(data: string) {
@@ -56,7 +67,8 @@ export class CadastrosApiService {
 
   concluirTarefa(id: number, usuario: string) {
     return this.http.patch<TarefaAvulsa>(`${this.tarefas}/${id}/concluir`, null, {
-      ...this.timeout, params: { usuario },
+      ...this.timeout,
+      params: { usuario },
     });
   }
 

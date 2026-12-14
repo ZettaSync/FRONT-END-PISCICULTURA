@@ -6,12 +6,27 @@
   Novo recipiente
 </a>
 
-@if (ocupado()) { <p role="status">Consultando a API…</p> }
+@if (ocupado()) {
+  <p role="status">Consultando a API…</p>
+}
 @if (erro()) {
   <p role="alert">{{ erro() }}</p>
-  <button class="botao-status botao-ativar" type="button" (click)="carregar()">Atualizar lista</button>
+  <button class="botao-status botao-ativar" type="button" (click)="carregar()">
+    Atualizar lista
+  </button>
 }
 
+@if (aviso()) {
+  <p role="status">{{ aviso() }}</p>
+  <button
+    type="button"
+    class="botao-status botao-ativar"
+    [disabled]="ocupado()"
+    (click)="carregar()"
+  >
+    Atualizar lista
+  </button>
+}
 <div class="lista-recipientes">
   @for (recipiente of recipientes(); track recipiente.id) {
     <article class="recipiente">
@@ -34,9 +49,7 @@
         </div>
       </dl>
 
-      <a class="botao-novo" [routerLink]="['/recipientes', recipiente.id, 'editar']">
-        Editar
-      </a>
+      <a class="botao-novo" [routerLink]="['/recipientes', recipiente.id, 'editar']"> Editar </a>
 
       <button
         type="button"
@@ -49,7 +62,14 @@
         {{ recipiente.ativo ? 'Desativar' : 'Ativar' }}
       </button>
 
-
+      <button
+        class="botao-status botao-desativar"
+        type="button"
+        [disabled]="ocupado() || !!erro()"
+        (click)="excluir(recipiente)"
+      >
+        Excluir
+      </button>
     </article>
   }
 </div>
