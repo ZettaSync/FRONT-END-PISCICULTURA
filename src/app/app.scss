@@ -1,15 +1,15 @@
 :host {
-  --lao-primary: #075e55;
-  --lao-primary-dark: #06483f;
-  --lao-surface: #ffffff;
-  --lao-page: #f3f7f6;
-  --lao-text: #17302d;
-  --lao-muted: #526561;
+  --lpo-primary: #075e55;
+  --lpo-primary-dark: #06483f;
+  --lpo-surface: #ffffff;
+  --lpo-page: #f3f7f6;
+  --lpo-text: #17302d;
+  --lpo-muted: #526561;
 
   display: block;
   min-height: 100dvh;
-  background: var(--lao-page);
-  color: var(--lao-text);
+  background: var(--lpo-page);
+  color: var(--lpo-text);
 }
 
 .app-shell {
@@ -20,7 +20,7 @@
   position: sticky;
   z-index: 5;
   top: 0;
-  background: var(--lao-surface);
+  background: var(--lpo-surface);
   border-bottom: 1px solid #dce7e4;
   box-shadow: 0 2px 8px rgb(23 48 45 / 5%);
 }
@@ -56,7 +56,7 @@
   place-items: center;
   border-radius: 13px;
   background: #e6f4f1;
-  color: var(--lao-primary);
+  color: var(--lpo-primary);
 }
 
 .brand-mark svg {
@@ -74,14 +74,14 @@
 }
 
 .brand-copy strong {
-  color: var(--lao-primary-dark);
+  color: var(--lpo-primary-dark);
   font-size: 1.05rem;
   line-height: 1.2;
 }
 
 .brand-copy > span {
   display: none;
-  color: var(--lao-muted);
+  color: var(--lpo-muted);
   font-size: 0.75rem;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .summary-label {
-  color: var(--lao-muted);
+  color: var(--lpo-muted);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -120,7 +120,7 @@
   border: 2px solid #c9e6df;
   border-radius: 50%;
   background: #e6f4f1;
-  color: var(--lao-primary-dark);
+  color: var(--lpo-primary-dark);
   font-weight: 700;
 }
 
@@ -149,7 +149,7 @@
 
 .eyebrow {
   margin: 0 0 8px;
-  color: var(--lao-primary);
+  color: var(--lpo-primary);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -157,7 +157,7 @@
 
 .workspace-heading h1 {
   margin: 0;
-  color: var(--lao-text);
+  color: var(--lpo-text);
   font-size: clamp(1.7rem, 5vw, 2.25rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -166,7 +166,7 @@
 
 .workspace-heading > p:last-child {
   margin: 9px 0 0;
-  color: var(--lao-muted);
+  color: var(--lpo-muted);
   font-size: 1rem;
 }
 
@@ -215,7 +215,7 @@
 
 .navigation-item.is-active {
   background: #e6f4f1;
-  color: var(--lao-primary-dark);
+  color: var(--lpo-primary-dark);
 }
 
 .navigation-icon {

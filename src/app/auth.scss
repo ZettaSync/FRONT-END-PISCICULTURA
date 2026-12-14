@@ -10,7 +10,7 @@
   min-height: 100dvh;
   place-items: center;
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: var(--lao-page);
+  background: var(--lpo-page);
 }
 
 .auth-screen > p[role='status'] { font-size: 1rem; }

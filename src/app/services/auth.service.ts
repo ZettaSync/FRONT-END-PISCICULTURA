@@ -4,7 +4,8 @@ import { finalize } from 'rxjs';
 import type { CadastroUsuario, CredenciaisLogin, IdentidadeSessao, SessaoAutenticada, UsuarioSessao } from '../models/auth.model';
 import { API_TIMEOUT_MS, API_URL } from './api-config';
 
-const STORAGE_KEY = 'lao:sessao-token';
+const STORAGE_KEY = 'lpo:sessao-token';
+const LEGACY_STORAGE_KEY = 'lao:sessao-token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -149,6 +150,7 @@ export class AuthService {
     this.sessao.set(null);
     try {
       globalThis.localStorage?.removeItem(STORAGE_KEY);
+      globalThis.localStorage?.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Mantém a sessão encerrada em memória mesmo sem acesso ao armazenamento.
     }
@@ -156,7 +158,15 @@ export class AuthService {
 
   private lerToken(): string {
     try {
-      return globalThis.localStorage?.getItem(STORAGE_KEY) ?? '';
+      const armazenamento = globalThis.localStorage;
+      const tokenAtual = armazenamento?.getItem(STORAGE_KEY);
+      if (tokenAtual) return tokenAtual;
+      const tokenAntigo = armazenamento?.getItem(LEGACY_STORAGE_KEY);
+      if (tokenAntigo) {
+        armazenamento?.setItem(STORAGE_KEY, tokenAntigo);
+        armazenamento?.removeItem(LEGACY_STORAGE_KEY);
+      }
+      return tokenAntigo ?? '';
     } catch {
       return '';
     }

@@ -15,6 +15,7 @@ describe('Autenticação e sessão do app', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    localStorage.removeItem('lpo:sessao-token');
     localStorage.removeItem('lao:sessao-token');
     await TestBed.configureTestingModule({
       imports: [App],
@@ -86,25 +87,43 @@ describe('Autenticação e sessão do app', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.operator-summary').textContent).toContain('Operador de teste');
-    expect(localStorage.getItem('lao:sessao-token')).toBe('token-mock');
+    expect(localStorage.getItem('lpo:sessao-token')).toBe('token-mock');
   });
 
   it('restaura a sessão consultando /auth/sessao e trata 401 como expiração', () => {
-    localStorage.setItem('lao:sessao-token', 'token-antigo');
+    localStorage.setItem('lpo:sessao-token', 'token-antigo');
     const fixture = abrirApp();
     const request = http.expectOne({ method: 'GET', url: API_URL + '/auth/sessao' });
     expect(request.request.headers.get('Authorization')).toBe('Bearer token-antigo');
     request.flush({ mensagem: 'Sessão expirada.' }, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
 
-    expect(localStorage.getItem('lao:sessao-token')).toBeNull();
+    expect(localStorage.getItem('lpo:sessao-token')).toBeNull();
     expect(fixture.nativeElement.querySelector('.auth-notice')?.textContent).toContain('sessão expirou');
     expect(fixture.nativeElement.textContent).toContain('Entrar');
   });
 
+  it('migra a chave antiga da sessão sem desconectar o operador', () => {
+    localStorage.setItem('lao:sessao-token', 'token-legado');
+    const fixture = abrirApp();
+    expect(localStorage.getItem('lpo:sessao-token')).toBe('token-legado');
+    expect(localStorage.getItem('lao:sessao-token')).toBeNull();
+
+    const request = http.expectOne({ method: 'GET', url: API_URL + '/auth/sessao' });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer token-legado');
+    request.flush({ usuarioId: 8, nome: 'Operador de teste', cargo: 'Técnico',
+      expiraEm: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+    fixture.detectChanges();
+    const operadores = http.expectOne(API_URL + '/usuarios?ativo=true');
+    operadores.flush([{ id: 8, nome: 'Operador de teste', cargo: 'Técnico', ativo: true }]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Operador de teste');
+  });
+
   it('encerra a sessão local quando o horário de expiração da API chega', () => {
     vi.useFakeTimers();
-    localStorage.setItem('lao:sessao-token', 'token-expira');
+    localStorage.setItem('lpo:sessao-token', 'token-expira');
     const fixture = abrirApp();
     const expiraEm = new Date(Date.now() + 5_000).toISOString();
     http.expectOne({ method: 'GET', url: API_URL + '/auth/sessao' }).flush({
@@ -116,14 +135,14 @@ describe('Autenticação e sessão do app', () => {
     vi.advanceTimersByTime(5_001);
     fixture.detectChanges();
 
-    expect(localStorage.getItem('lao:sessao-token')).toBeNull();
+    expect(localStorage.getItem('lpo:sessao-token')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Entrar');
     expect(fixture.nativeElement.querySelector('.auth-notice')?.textContent).toContain('sessão expirou');
     vi.useRealTimers();
   });
 
   it('encerra a sessão na API e retorna à tela de login', () => {
-    localStorage.setItem('lao:sessao-token', 'token-antigo');
+    localStorage.setItem('lpo:sessao-token', 'token-antigo');
     const fixture = abrirApp();
     http.expectOne({ method: 'GET', url: API_URL + '/auth/sessao' }).flush({
       usuarioId: 8, nome: 'Operador de teste', cargo: 'Técnico',
@@ -140,12 +159,12 @@ describe('Autenticação e sessão do app', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
 
-    expect(localStorage.getItem('lao:sessao-token')).toBeNull();
+    expect(localStorage.getItem('lpo:sessao-token')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Entrar');
   });
 
   it('navega entre áreas protegidas com a identidade autenticada', async () => {
-    localStorage.setItem('lao:sessao-token', 'token-navegacao');
+    localStorage.setItem('lpo:sessao-token', 'token-navegacao');
     const fixture = abrirApp();
     http.expectOne({ method: 'GET', url: API_URL + '/auth/sessao' }).flush({
       usuarioId: 8, nome: 'Operador de teste', cargo: 'Técnico',
