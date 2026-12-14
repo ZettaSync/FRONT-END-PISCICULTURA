@@ -20,6 +20,7 @@ export class ListaRecipientes {
   readonly erro = signal('');
   readonly recipienteExcluindoId = signal<number | null>(null);
   readonly erroExclusao = signal('');
+  readonly exclusaoBloqueada = signal(false);
 
   constructor() {
     this.carregar();
@@ -57,6 +58,7 @@ export class ListaRecipientes {
     if (!confirmado) return;
 
     this.erroExclusao.set('');
+    this.exclusaoBloqueada.set(false);
     this.recipienteExcluindoId.set(recipiente.id);
     this.api.excluirRecipiente(recipiente.id).pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -64,6 +66,7 @@ export class ListaRecipientes {
     ).subscribe({
       next: () => this.recipientes.update((lista) => lista.filter((item) => item.id !== recipiente.id)),
       error: (erro: HttpErrorResponse) => {
+        this.exclusaoBloqueada.set(erro.status === 409);
         const mensagemApi = erro.error && typeof erro.error.mensagem === 'string'
           ? erro.error.mensagem
           : '';

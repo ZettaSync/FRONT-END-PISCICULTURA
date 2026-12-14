@@ -11,7 +11,10 @@
   <p role="alert">{{ erro() }}</p>
   <button class="botao-status botao-ativar" type="button" (click)="carregar()">Atualizar lista</button>
 }
-@if (erroExclusao()) { <p role="alert">{{ erroExclusao() }}</p> }
+@if (erroExclusao() && !exclusaoBloqueada()) { <p role="alert">{{ erroExclusao() }}</p> }
+@if (erroExclusao() && exclusaoBloqueada()) {
+  <p class="alerta-exclusao" role="alert" aria-atomic="true">{{ erroExclusao() }}</p>
+}
 @if (recipienteExcluindoId() !== null) { <p role="status" aria-live="polite">Excluindo recipiente…</p> }
 
 <div class="lista-recipientes">

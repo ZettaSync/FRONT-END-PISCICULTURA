@@ -4,6 +4,28 @@
   margin-block: 1rem;
 }
 
+.alerta-exclusao {
+  position: fixed;
+  z-index: 11;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  width: auto;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0.875rem 1rem;
+  border: 1px solid #e7a6a1;
+  border-left: 5px solid #b42318;
+  border-radius: 0.75rem;
+  background: #fff0ef;
+  box-shadow: 0 8px 24px rgb(23 48 45 / 16%);
+  color: #8f1d16;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .recipiente {
   min-width: 0;
   padding: 1rem;

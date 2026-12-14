@@ -74,6 +74,10 @@ describe('ListaRecipientes', () => {
 
     expect(component.erroExclusao()).toBe('O aquário/tanque não pode ser excluído porque possui vínculos operacionais.');
     expect(component.recipientes()).toEqual([recipiente]);
+    fixture.detectChanges();
+    const alerta = fixture.nativeElement.querySelector('.alerta-exclusao') as HTMLElement;
+    expect(alerta.getAttribute('role')).toBe('alert');
+    expect(alerta.textContent).toContain('possui vínculos operacionais');
   });
 
   it('mantém o recipiente na lista quando a API rejeita a exclusão', () => {
