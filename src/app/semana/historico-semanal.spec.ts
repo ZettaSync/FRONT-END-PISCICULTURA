@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -57,6 +58,9 @@ describe('Histórico semanal em modo leitura', () => {
   let fixture: ComponentFixture<HistoricoSemanal>;
   let http: HttpTestingController;
 
+  // Os cenários pressupõem uma semana de trabalho ainda aberta.
+  beforeEach(() => { vi.setSystemTime(new Date(2026, 11, 9, 12)); });
+  afterEach(() => { vi.useRealTimers(); });
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HistoricoSemanal],
